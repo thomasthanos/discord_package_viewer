@@ -1,9 +1,9 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/banner.svg?v=1" alt="Discord Archive Viewer">
+<img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/banner.svg?v=231" alt="Discord Archive Viewer">
 
-[![Python](https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/badge-python.svg?v=1)](#)
-[![Proprietary License](https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/badge-license.svg?v=1)](#-license)
+[![Python](https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/badge-python.svg?v=231)](#)
+[![Proprietary License](https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/badge-license.svg?v=231)](#-license)
 
 <br>
 
@@ -11,11 +11,11 @@ A Python tool that converts your Discord data package into a beautiful, fully of
 
 <br>
 
-<img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/divider.svg?v=1" alt="Divider">
+<img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/divider.svg?v=231" alt="Divider">
 
 </div>
 
-## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=1" width="24" align="middle"> What it does
+## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=231" width="24" align="middle"> What it does
 
 When you request your data from Discord, you receive a ZIP file containing all your account information - messages, servers, activity, and more. This tool takes that ZIP and generates a single `discord_viewer.html` file that works completely offline, with no server, no installation, and no internet connection required after generation.
 
@@ -33,10 +33,10 @@ When you request your data from Discord, you receive a ZIP file containing all y
 <br>
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/divider.svg?v=1" alt="Divider">
+  <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/divider.svg?v=231" alt="Divider">
 </div>
 
-## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=1" width="24" align="middle"> Expected ZIP structure
+## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=231" width="24" align="middle"> Expected ZIP structure
 
 The tool expects the standard English Discord data package structure:
 
@@ -80,10 +80,10 @@ package.zip
 <br>
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/divider.svg?v=1" alt="Divider">
+  <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/divider.svg?v=231" alt="Divider">
 </div>
 
-## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=1" width="24" align="middle"> Privacy
+## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=231" width="24" align="middle"> Privacy
 
 Everything runs locally on your machine. The script never sends any data anywhere. The generated HTML file only makes external requests for:
 - **Google Fonts** - to render the UI fonts
@@ -95,10 +95,10 @@ Your messages, account info, and personal data never leave your computer.
 <br>
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/divider.svg?v=1" alt="Divider">
+  <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/divider.svg?v=231" alt="Divider">
 </div>
 
-## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=1" width="24" align="middle"> License
+## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=231" width="24" align="middle"> License
 
 This project is proprietary and for personal use only. No part of this source code or its assets may be reproduced or distributed without explicit permission.
 
@@ -108,6 +108,6 @@ This project is proprietary and for personal use only. No part of this source co
 
 <div align="center">
 
-[![Thomas Thanos](https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/footer-author.svg?v=1)](#)
+[![Thomas Thanos](https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/footer-author.svg?v=231)](#)
 
 </div>
