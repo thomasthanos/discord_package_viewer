@@ -102,12 +102,12 @@ Your messages, account info, and personal data never leave your computer.
 
 This project is proprietary and for personal use only. No part of this source code or its assets may be reproduced or distributed without explicit permission.
 
-© 2024-2025 **ThomasT** & **Tony_Greek**. All rights reserved.
+© 2026 **Thomas Thanos**. All rights reserved.. All rights reserved.
 
 <br>
 
 <div align="center">
 
-[![ThomasT & Tony_Greek](https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/footer-author.svg?v=1)](#)
+[![Thomas Thanos](https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/footer-author.svg?v=1)](#)
 
 </div>
