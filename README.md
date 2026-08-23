@@ -40,42 +40,9 @@ When you request your data from Discord, you receive a ZIP file containing all y
 
 The tool expects the standard English Discord data package structure:
 
-<details>
-<summary><strong>Expected ZIP structure</strong> - click to expand</summary>
-
-```
-package.zip
- package/
-     Account/
-        user.json                    REQUIRED
-        avatar.gif / .png
-        applications/
-        recent_avatars/
-        user_data_exports/           Nitro/payments history
-     Messages/
-        index.json                   REQUIRED
-        c<channel_id>/
-            channel.json
-            messages.json
-     Servers/
-        index.json
-        <server_id>/
-            guild.json
-            audit-log.json
-            channels.json
-            emoji.json
-            icon.jpeg / icon.gif
-            .
-     Activity/
-        reporting/                   activity events (NDJSON)
-     Activities/
-     Ads/
-     Support_Tickets/
-```
-
-> Only `Account/user.json` and `Messages/index.json` are required - everything else is optional and gracefully skipped if absent.
-
-</details>
+<div align="center">
+  <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/tree.svg?v=324" width="100%" alt="Expected ZIP Structure">
+</div>
 
 <br>
 
