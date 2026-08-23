@@ -66,7 +66,7 @@ const iconChatSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
 
 // Footer
 const footerSVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 40" width="300">
-  <text x="150" y="25" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#8b949e" text-anchor="middle">Made with ☕ by ThomasT &amp; Tony_Greek</text>
+  <text x="150" y="25" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#8b949e" text-anchor="middle">Made with ☕ by Thomas Thanos</text>
 </svg>`;
 
 fs.writeFileSync(path.join(outDir, 'banner.svg'), bannerSVG);
