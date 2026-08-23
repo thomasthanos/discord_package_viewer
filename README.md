@@ -102,7 +102,7 @@ Your messages, account info, and personal data never leave your computer.
 
 This project is proprietary and for personal use only. No part of this source code or its assets may be reproduced or distributed without explicit permission.
 
-© 2026 **Thomas Thanos**. All rights reserved.. All rights reserved.
+© 2026 **Thomas Thanos**. All rights reserved.
 
 <br>
 
