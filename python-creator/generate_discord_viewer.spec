@@ -1,12 +1,21 @@
 # -*- mode: python ; coding: utf-8 -*-
+# Build:  pyinstaller python-creator/generate_discord_viewer.spec
+# Paths are relative to the repo root (the folder above this spec file).
+import os
 
+ROOT = os.path.abspath(os.path.join(SPECPATH, '..'))
 
 a = Analysis(
-    ['D:\\Projects\\discord_package_viewer\\generate_discord_viewer.py'],
-    pathex=[],
-    binaries=[('D:\\Projects\\discord_package_viewer\\icon.ico', '.')],
-    datas=[],
-    hiddenimports=[],
+    [os.path.join(ROOT, 'generate_discord_viewer.py')],
+    pathex=[ROOT],
+    binaries=[
+        (os.path.join(ROOT, 'icon.ico'), '.'),
+        (os.path.join(ROOT, 'browser-icon.ico'), '.'),
+    ],
+    datas=[
+        (os.path.join(ROOT, 'vendor', 'chart.umd.min.js'), 'vendor'),
+    ],
+    hiddenimports=['checkpoint_data', 'checkpoint_ui'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -35,5 +44,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['D:\\Projects\\discord_package_viewer\\icon.ico'],
+    icon=[os.path.join(ROOT, 'icon.ico')],
 )

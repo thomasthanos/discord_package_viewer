@@ -38,10 +38,30 @@ def b64_file(path):
     mime = {"gif":"image/gif","png":"image/png","jpg":"image/jpeg","jpeg":"image/jpeg","webp":"image/webp"}.get(ext,"application/octet-stream")
     return f"data:{mime};base64,{base64.b64encode(path.read_bytes()).decode()}"
 
+def _resource_path(*parts):
+    """Path to a file shipped with the tool (works from source and from the
+    PyInstaller one-file exe, which unpacks into sys._MEIPASS)."""
+    base = getattr(sys, "_MEIPASS", None) or Path(__file__).resolve().parent
+    return Path(base).joinpath(*parts)
+
+
+def _vendor_script_tag(name, cdn_url):
+    """Inline a bundled JS library so the viewer works offline; fall back to
+    the CDN (with a warning) if the file is missing."""
+    p = _resource_path("vendor", name)
+    try:
+        src = p.read_text(encoding="utf-8").replace("</script", "<\\/script")
+        return f"<script>{src}</script>"
+    except OSError:
+        log.warning("%s not found next to the script — charts will need internet (%s)",
+                    name, cdn_url)
+        return f'<script src="{cdn_url}"></script>'
+
+
 # Embed browser-icon.ico as base64 favicon
 def _load_ico():
     for name in ("browser-icon.ico", "icon.ico"):
-        ico = Path(__file__).parent / name
+        ico = _resource_path(name)
         if ico.exists():
             return f"data:image/x-icon;base64,{base64.b64encode(ico.read_bytes()).decode()}"
     return ""
@@ -957,6 +977,9 @@ def generate_html(user, servers_idx, channels, all_msgs, stats, activity, avatar
                     .replace("\u2028", "\\u2028")
                     .replace("\u2029", "\\u2029"))
 
+    CHART_TAG = _vendor_script_tag(
+        "chart.umd.min.js", "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js")
+
     # ── HTML ──────────────────────────────────────────────
     MENTION_JS = r"""      let raw = esc(m.c);
 raw = parseDiscordMarkdown(raw);
@@ -989,7 +1012,7 @@ let contentHtml = linkify(raw);
 <link rel="icon" type="image/x-icon" href="{ICO_B64}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+{CHART_TAG}
 <style>
 :root{{
   /* ── Base: extremely dark for glass contrast ── */
@@ -5220,6 +5243,7 @@ function setActivityTab(btn, tab) {{
 }}
 
 function drawActivity() {{
+  if (typeof Chart === 'undefined') return;   // library failed to load
   const cv = document.getElementById('c-activity');
   if (!cv) return;
   if (_charts['activity']) _charts['activity'].destroy();
@@ -7122,7 +7146,7 @@ _BLURPLE_HOVER = "#4752C4"
 _DARK_BG       = "#0e0e1a"
 _CARD_BG       = "#12122a"
 _BORDER        = "#2a2a55"
-_ICON_PATH     = Path(__file__).with_name("icon.ico")
+_ICON_PATH     = _resource_path("icon.ico")
 
 
 class DiscordViewerGUI:
