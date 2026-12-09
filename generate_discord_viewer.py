@@ -3,7 +3,8 @@ Discord Data Package Viewer — v4
 
 Usage:
   GUI mode:  python generate_discord_viewer.py        (opens file-picker window)
-  CLI mode:  python generate_discord_viewer.py <path>  (headless, for power users)
+  CLI mode:  python generate_discord_viewer.py <path> [out.html] [--offline]
+             (headless; --offline skips Tenor thumbnails and game-name lookups)
 
 Δημιουργεί: discord_viewer.html  (standalone, ανοίγει στον browser)
 """
@@ -12,6 +13,8 @@ import json, sys, base64, hashlib, re, logging
 from pathlib import Path
 from datetime import datetime
 from collections import defaultdict, Counter
+
+import checkpoint_data as cd
 
 log = logging.getLogger("discord_viewer")
 logging.basicConfig(level=logging.WARNING, format="[%(levelname)s] %(message)s")
@@ -310,10 +313,11 @@ def load_friends(user_data):
     for r in user_data.get("relationships", []):
         u = r.get("user", {})
         name = u.get("global_name") or u.get("username","?")
-        entry = {"name": name, "username": u.get("username",""), "type": r.get("type","")}
-        if r["type"] == "FRIEND":
+        entry = {"name": name, "username": u.get("username",""), "type": r.get("type",""),
+                 "id": str(u.get("id") or r.get("id") or "")}
+        if r.get("type") in ("FRIEND", 1, "1"):
             friends.append(entry)
-        elif r["type"] == "BLOCKED":
+        elif r.get("type") in ("BLOCKED", 2, "2"):
             blocked.append(entry)
     return {"friends": friends, "blocked_count": len(blocked)}
 
@@ -513,8 +517,96 @@ def get_tenor_thumb(tenor_id):
         _TENOR_THUMB_CACHE[tenor_id] = fetch_tenor_thumb(tenor_id)
     return _TENOR_THUMB_CACHE[tenor_id]
 
-def load_messages(channel_index):
+# ─── CHANNEL METADATA (Messages/c<id>/channel.json) ─────────
+_GUILD_CH_TYPES = {"GUILD_TEXT", "GUILD_VOICE", "GUILD_CATEGORY", "GUILD_NEWS",
+                   "GUILD_ANNOUNCEMENT", "GUILD_STORE", "GUILD_STAGE_VOICE", "GUILD_FORUM",
+                   "GUILD_MEDIA", "GUILD_DIRECTORY", "PUBLIC_THREAD", "PRIVATE_THREAD",
+                   "ANNOUNCEMENT_THREAD", "NEWS_THREAD"}
+
+
+def _channel_kind(ch_type):
+    """Map channel.json 'type' (int or string, depending on export age) to
+    'dm' | 'group' | 'guild' | ''."""
+    if isinstance(ch_type, int):
+        return {1: "dm", 3: "group"}.get(ch_type, "guild")
+    t = str(ch_type or "").upper()
+    if t.isdigit():
+        return _channel_kind(int(t))
+    if t == "DM":
+        return "dm"
+    if t in ("GROUP_DM", "GROUP"):
+        return "group"
+    if t in _GUILD_CH_TYPES or t.startswith("GUILD"):
+        return "guild"
+    return ""
+
+
+def _read_channel_meta(ch_dir):
+    """Read channel.json defensively. Returns {} when absent or unreadable."""
+    p = ch_dir / "channel.json"
+    if not p.exists():
+        return {}
+    try:
+        with open(p, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError) as e:
+        log.warning("Could not read %s: %s", p, e)
+        return {}
+    if not isinstance(d, dict):
+        return {}
+    recips = []
+    for r in d.get("recipients") or []:
+        rid = r.get("id") if isinstance(r, dict) else r
+        if rid:
+            recips.append(str(rid))
+    guild = d.get("guild") if isinstance(d.get("guild"), dict) else {}
+    return {
+        "kind":       _channel_kind(d.get("type")),
+        "name":       (d.get("name") or "").strip(),
+        "recipients": recips,
+        "gid":        str(guild.get("id") or d.get("guild_id") or ""),
+        "gname":      (guild.get("name") or "").strip(),
+    }
+
+
+def describe_channel(ch_label, meta, user_map=None, self_id=""):
+    """Work out how a channel should be shown: name, server, type and ids.
+    Prefers channel.json; falls back to parsing the index.json label."""
+    user_map = user_map or {}
+    label = ch_label or ""
+    kind = meta.get("kind") or ""
+    if not kind:
+        if "Direct Message" in label:
+            kind = "dm"
+        elif " in " in label:
+            kind = "guild"
+    others = [r for r in meta.get("recipients", []) if r != str(self_id)]
+    out = {"name": label, "server": "", "type": "SERVER", "kind": kind or "unknown",
+           "gid": meta.get("gid", ""), "group": False, "peer": "", "members": []}
+    if kind == "dm":
+        peer = others[0] if others else ""
+        name = label.replace("Direct Message with ", "").strip() if "Direct Message" in label else ""
+        out.update(type="DM", server="DM", peer=peer,
+                   name=name or user_map.get(peer) or meta.get("name") or label or "DM")
+    elif kind == "group":
+        names = [user_map.get(r) for r in others if user_map.get(r)]
+        out.update(type="DM", server="DM", group=True, members=others,
+                   name=meta.get("name") or ", ".join(names[:4]) or label or "Group DM")
+    elif kind == "guild":
+        gname = meta.get("gname", "")
+        name, server = meta.get("name", ""), gname
+        if gname and label.endswith(" in " + gname):
+            name = name or label[: -len(" in " + gname)].strip()
+        elif " in " in label and not (name and server):
+            lname, lserver = (x.strip() for x in label.split(" in ", 1))
+            name, server = name or lname, server or lserver
+        out.update(name=name or label, server=server)
+    return out
+
+
+def load_messages(channel_index, *, localize=None, user_map=None, self_id="", recap=None):
     msgs_dir = PACKAGE_PATH / "Messages"
+    localize = localize or cd.Localizer()
     channels, all_msgs, total = [], {}, 0
     dirs = sorted([d for d in msgs_dir.iterdir() if d.is_dir()])
     print(f"  Φορτώνω {len(dirs)} φακέλους...")
@@ -525,6 +617,7 @@ def load_messages(channel_index):
     st_hourly    = defaultdict(int)
     st_word_freq = Counter()
     st_emoji_freq = Counter()
+    st_total_words = 0
     st_att_images = 0
     st_att_videos = 0
     st_att_files  = 0
@@ -534,16 +627,8 @@ def load_messages(channel_index):
 
     for i, ch_dir in enumerate(dirs):
         ch_id    = ch_dir.name.lstrip("c")
-        ch_label = channel_index.get(ch_id, "")
-        is_dm    = "Direct Message" in ch_label
-
-        display_name, server_name = ch_label, ""
-        if is_dm:
-            display_name = ch_label.replace("Direct Message with ", "").strip()
-            server_name  = "DM"
-        elif " in " in ch_label:
-            parts = ch_label.split(" in ", 1)
-            display_name, server_name = parts[0].strip(), parts[1].strip()
+        ch_label = channel_index.get(ch_id) or ""
+        info     = describe_channel(ch_label, _read_channel_meta(ch_dir), user_map, self_id)
 
         msgs_path = ch_dir / "messages.json"
         if not msgs_path.exists(): continue
@@ -574,7 +659,9 @@ def load_messages(channel_index):
                 a = " ".join(urls)
             else:
                 a = str(att_raw).strip() if att_raw else ""
-            ts      = m.get("Timestamp") or m.get("timestamp") or ""
+            # Timestamps are UTC in the package → convert to the local clock once,
+            # so the chat, charts, filters and recap all agree.
+            ts      = localize(m.get("Timestamp") or m.get("timestamp") or "")
             msg_id  = str(m.get("ID") or m.get("id") or "")
             # Author (present in newer package exports)
             author_obj  = m.get("author") or {}
@@ -597,12 +684,9 @@ def load_messages(channel_index):
                 if st_first_ts is None or ts < st_first_ts: st_first_ts = ts
                 if st_last_ts  is None or ts > st_last_ts:  st_last_ts  = ts
             if c:
-                st_emoji_freq.update(_EMOJI_RE.findall(c))
-                tokens = _WORD_SPLIT_RE.sub(" ", c.lower()).split()
-                st_word_freq.update(
-                    t for t in tokens
-                    if len(t) >= 3 and t not in _STOP and not t.isdigit()
-                )
+                st_emoji_freq.update(cd.find_emoji(c))
+                st_word_freq.update(cd.tokenize(c))
+                st_total_words += cd.word_count(c)
             if a:
                 for url in a.split():
                     ext = url.split("?")[0].rsplit(".", 1)[-1].lower() if "." in url else ""
@@ -613,19 +697,28 @@ def load_messages(channel_index):
                         st_att_videos += 1
                     else:
                         st_att_files += 1
+            if recap is not None and ts:
+                recap.add(ts, c, a, ch_id, msg_id)
 
         if not messages: continue
-        messages.reverse()
+        # Oldest first (the chat renders the array tail at the bottom). Snowflake
+        # ids grow with time, so they give a stable order even for equal seconds.
+        messages.sort(key=lambda x: (x["ts"], int(x["id"]) if x["id"].isdigit() else 0))
         total += len(messages)
 
         channels.append({
             "id":       ch_id,
-            "name":     display_name,
-            "server":   server_name,
-            "type":     "DM" if is_dm else "SERVER",
+            "name":     info["name"],
+            "server":   info["server"],
+            "type":     info["type"],
+            "kind":     info["kind"],
+            "gid":      info["gid"],
+            "group":    info["group"],
+            "peer":     info["peer"],
+            "members":  info["members"],
             "count":    len(messages),
-            "last_ts":  messages[0]["ts"],
-            "first_ts": messages[-1]["ts"],
+            "first_ts": messages[0]["ts"],
+            "last_ts":  messages[-1]["ts"],
             # NOTE: messages NOT stored here — returned separately in all_msgs
             # to avoid holding two in-memory copies during HTML generation.
         })
@@ -642,47 +735,17 @@ def load_messages(channel_index):
     stats_accum = {
         "monthly": st_monthly, "daily": st_daily, "hourly": st_hourly,
         "word_freq": st_word_freq, "emoji_freq": st_emoji_freq,
+        "total_words": st_total_words,
         "att_images": st_att_images, "att_videos": st_att_videos,
         "att_files": st_att_files, "att_ext_cnt": st_att_ext,
         "first_ts": st_first_ts, "last_ts": st_last_ts,
     }
     return channels, all_msgs, total, stats_accum
 
-# Greek + English stop words for word cloud
-_STOP = set("""
-α αι αλλά αν και κι αν αντί από αρα αρά αυτά αυτές αυτοί αυτό αυτός αφού γι για
-γιατί γιατι γύρω δε δεν δηλαδή διότι εαν εγώ ειμαι εiμαι εκεί εκτός εκτος
-ελπίζω εναν ενώ εξ εξαιτίας εξαιτιας επί επε επι εστω εφόσον εφοσον εως
-ή ήδη ημας ήταν θα θέλω θελω ι ιδία ιι ιίι ιν ιναι ια ιία
-και καθ καθε κατά κατω κει κεινος κιόλας κιολας κοντά κοντα
-μα μαζί μαζι με μεν μεντα μέσα μέσω μετά μη μην μπρος μπρoς
-να ναι ντε ντα παρά παρα περί περι πια πλαι ποιος που πρίν
-πριν πριτο προ πρός προς σαν σε στα στη στην στης στο στον
-σύμφωνα τα τελικά τελικα τες τηλ τι τιποτα τιποτε τον τος
-τότε τοτε του τους τύπου τωρα τώρα υπαρχω υπο ύστερα υστερα
-φυσικά φυσικα χωρίς χωρις ω ως
-a an and are as at be been being but by can did do does for from
-had has have i if in is it its me my no not of on or so that the
-their them they this to up was we with you your
-""".lower().split())
-
-# Emoji regex pattern (covers most Unicode emoji)
-_EMOJI_RE = re.compile(
-    r'[\U0001F600-\U0001F64F\U0001F300-\U0001F5FF'
-    r'\U0001F680-\U0001F6FF\U0001F1E0-\U0001F1FF'
-    r'\U00002600-\U000027BF\U0001F900-\U0001F9FF'
-    r'\U0001FA00-\U0001FA6F\U0001FA70-\U0001FAFF'
-    r'\U00002702-\U000027B0\U0000200D\U0000FE0F'
-    r'\U0001F004\U0001F0CF]+'
-)
-
 # Image / video extensions for attachment categorisation
 _IMG_EXT  = {"jpg","jpeg","png","gif","webp","bmp","svg","avif","heic"}
 _VID_EXT  = {"mp4","mov","webm","mkv","avi","m4v","flv","wmv"}
 
-# _TENOR_RE removed (Bug #4): was never read; Tenor matching
-# is handled inline in load_messages and the JS renderer.
-_WORD_SPLIT_RE = re.compile(r"[^\w\s]")
 
 def prefetch_tenor_thumbs(channels, all_msgs):
     """Pre-fetch Tenor thumbnail URLs in parallel with a hard wall-clock cap.
@@ -758,9 +821,11 @@ def calc_stats(channels, total, accum):
     """Finalize statistics from pre-computed accumulators (single-pass, no re-iteration)."""
     dms   = [c for c in channels if c["type"]=="DM"]
     srvs  = [c for c in channels if c["type"]=="SERVER"]
+    # distinct servers (by guild id when channel.json gave one, else by name)
+    n_servers = len({c.get("gid") or c["server"] for c in srvs if c.get("gid") or c["server"]})
 
-    # top DM contacts
-    top_dms = sorted(dms, key=lambda x: -x["count"])[:10]
+    # top DM contacts (one-to-one only; group chats aren't a "contact")
+    top_dms = sorted((c for c in dms if not c.get("group")), key=lambda x: -x["count"])[:10]
 
     # messages per server
     srv_cnt = defaultdict(int)
@@ -782,7 +847,8 @@ def calc_stats(channels, total, accum):
     return {
         "total":      total,
         "dms":        len(dms),
-        "servers":    len(srvs),
+        "servers":    n_servers,
+        "total_words": accum.get("total_words", 0),
         "top_dms":    top_dms,
         "top_servers":top_servers,
         "monthly":   sorted(monthly.items()),
@@ -849,6 +915,7 @@ def generate_html(user, servers_idx, channels, all_msgs, stats, activity, avatar
             "total":       stats["total"],
             "dms":         stats["dms"],
             "servers":     stats["servers"],
+            "total_words": stats.get("total_words", 0),
             "top_dms":     [[c["name"], c["count"], c["id"]] for c in stats["top_dms"]],
             "top_servers": stats["top_servers"],
             "monthly":     stats["monthly"],
@@ -3735,7 +3802,7 @@ mark.hl.cur{{
         <button class="drp-shortcut" onclick="drpShortcut(7)"  data-i18n-el="Τελ. 7 μέρες"  data-i18n-en="Last 7 days">Last 7 days</button>
         <button class="drp-shortcut" onclick="drpShortcut(30)" data-i18n-el="Τελ. 30 μέρες" data-i18n-en="Last 30 days">Last 30 days</button>
         <button class="drp-shortcut" onclick="drpShortcut(90)" data-i18n-el="Τελ. 90 μέρες" data-i18n-en="Last 90 days">Last 90 days</button>
-        <button class="drp-shortcut" onclick="drpShortcutYear()" data-i18n-el="5τος έτος" data-i18n-en="This year">This year</button>
+        <button class="drp-shortcut" onclick="drpShortcutYear()" data-i18n-el="Φέτος" data-i18n-en="This year">This year</button>
       </div>
     </div>
   </div>
@@ -3778,7 +3845,10 @@ const _MSG_CACHE = {{}};
 function getMsgs(id) {{
   if (!_MSG_CACHE[id]) {{
     const el = document.getElementById('ch-msgs-' + id);
-    _MSG_CACHE[id] = el ? JSON.parse(el.textContent) : [];
+    // Don't cache a miss: the data tags come after this script, so an early
+    // call would otherwise pin an empty list for the whole session.
+    if (!el) return [];
+    _MSG_CACHE[id] = JSON.parse(el.textContent);
   }}
   return _MSG_CACHE[id];
 }}
@@ -3846,7 +3916,7 @@ function init() {{
   // ── Stat cards (single row) ──
   const sr = document.getElementById('stats-row-el');
   const voice = STATS.voice || 0;
-  const totalWords = STATS.words.reduce((s,[,c])=>s+c,0);
+  const totalWords = STATS.total_words || STATS.words.reduce((s,[,c])=>s+c,0);
   const statDefs = [
     ['💬', fmt(STATS.total),       'Μηνύματα',  'Messages'],
     ['🗂️', fmt(CHANNELS.length),   'Κανάλια',   'Channels'],
@@ -4243,18 +4313,19 @@ function renderFriendsChs(q) {{
     return;
   }}
   // Build DM channel lookup: clean name (no #discriminator) → channel obj
-  const dmLookup = {{}};
-  CHANNELS.filter(c => c.type === 'DM').forEach(ch => {{
+  const dmLookup = {{}}, dmByPeer = {{}};
+  CHANNELS.filter(c => c.type === 'DM' && !c.group).forEach(ch => {{
     const clean = ch.name.replace(/#\\d+$/, '').toLowerCase().trim();
     dmLookup[clean] = ch;
+    if (ch.peer) dmByPeer[ch.peer] = ch;
   }});
 
-  // Match each friend to their DM channel
+  // Match each friend to their DM channel (by user id when channel.json had it)
   let matched = [];
   FRIENDS.friends.forEach(f => {{
     const uname = (f.username || '').toLowerCase();
     const gname = (f.name || '').toLowerCase();
-    const ch = dmLookup[uname] || dmLookup[gname];
+    const ch = (f.id && dmByPeer[f.id]) || dmLookup[uname] || dmLookup[gname];
     if (ch) {{
       matched.push({{ friend: f, ch: ch }});
     }}
@@ -4301,7 +4372,12 @@ function makeChItem(ch) {{
 
   const isDM = ch.type==='DM';
   let avHtml, subHtml;
-  if (isDM) {{
+  if (isDM && ch.group) {{
+    const h=(ch.name.split('').reduce((a,c)=>a+c.charCodeAt(0),0)*37)%360;
+    avHtml=`<div class="ch-av" style="background:${{hslGrad(h,1)}}">👥</div>`;
+    const n = (ch.members||[]).length + 1;
+    subHtml = `<div class="ch-sub">${{n}} ${{LANG==='el'?'μέλη':'members'}}</div>`;
+  }} else if (isDM) {{
     const h=(ch.name.split('').reduce((a,c)=>a+c.charCodeAt(0),0)*37)%360;
     avHtml=`<div class="ch-av" style="background:${{hslGrad(h,1)}}">${{ini(ch.name)}}</div>`;
     subHtml = '';
@@ -4337,7 +4413,7 @@ function openCh(ch) {{
   document.getElementById('msgs').style.display    ='flex';
   document.getElementById('load-area').style.display='block';
 
-  document.getElementById('hdr-ico-el').textContent  = ch.type==='DM' ? '👤' : '#';
+  document.getElementById('hdr-ico-el').textContent  = ch.group ? '👥' : ch.type==='DM' ? '👤' : '#';
   document.getElementById('hdr-name-el').textContent = ch.name;
   document.getElementById('hdr-sep-el').textContent  = ch.server ? ' · ' : '';
   document.getElementById('hdr-srv-el').textContent  = ch.server||'';
@@ -4415,10 +4491,11 @@ function toggleDateRangePicker() {{
   if (curCh) {{
     const msgs = getMsgs(curCh.id);
     if (msgs.length) {{
-      const first = msgs[msgs.length-1].ts.slice(0,7);
-      const last  = msgs[0].ts.slice(0,7);
-      _drp.minDate = msgs[msgs.length-1].ts.slice(0,10);
-      _drp.maxDate = msgs[0].ts.slice(0,10);
+      // Messages are stored oldest → newest
+      const first = msgs[0].ts.slice(0,7);
+      const last  = msgs[msgs.length-1].ts.slice(0,7);
+      _drp.minDate = msgs[0].ts.slice(0,10);
+      _drp.maxDate = msgs[msgs.length-1].ts.slice(0,10);
       const [fy,fm] = last.split('-').map(Number);
       ry = fy; rm = fm-1;
       ly = rm-1 < 0 ? ry-1 : ry;
@@ -6849,9 +6926,35 @@ def load_dev_apps(pkg_path):
     return apps
 
 
+def build_user_map(user, raw_user):
+    """id → display name for you and everyone in your relationships."""
+    user_map = {user["id"]: user["global_name"] or user["username"]}
+    for r in raw_user.get("relationships", []):
+        u = r.get("user") or {}
+        uid = str(u.get("id", "") or r.get("id", ""))
+        name = u.get("global_name") or u.get("username") or ""
+        if uid and name:
+            user_map[uid] = name
+    return user_map
+
+
+def blocked_user_ids(raw_user):
+    """Ids of users you have blocked (relationship type 2 / "BLOCKED")."""
+    out = set()
+    for r in raw_user.get("relationships", []):
+        if r.get("type") in (2, "2", "BLOCKED"):
+            uid = str((r.get("user") or {}).get("id") or r.get("id") or "")
+            if uid:
+                out.add(uid)
+    return out
+
+
 # ─── CORE GENERATION ─────────────────────────────────────────
-def run_generation(package_path_str, output_path_str=None):
-    """Run the full generation pipeline.  Called by both CLI and GUI modes."""
+def run_generation(package_path_str, output_path_str=None, *, offline=False):
+    """Run the full generation pipeline.  Called by both CLI and GUI modes.
+
+    offline=True skips every network lookup (Tenor thumbnails, game names).
+    """
     global PACKAGE_PATH, OUTPUT_FILE
     import zipfile as _zf
 
@@ -6906,8 +7009,15 @@ def run_generation(package_path_str, output_path_str=None):
     print(f"Servers: {len(servers)}")
     activity = load_activity()
     print(f"Activity events: {sum(activity.values())}")
-    idx = json.load(open(PACKAGE_PATH/"Messages"/"index.json", encoding="utf-8"))
-    channels, all_msgs, total, stats_accum = load_messages(idx)
+    # user ID → display name (for @mentions, DM partners and group DM names).
+    # Built before the messages so channel names can use it.
+    user_map = build_user_map(user, raw_user)
+    localize = cd.Localizer()
+    print(f"Time zone: {cd.tz_label()}")
+    with open(PACKAGE_PATH / "Messages" / "index.json", encoding="utf-8") as f:
+        idx = json.load(f)
+    channels, all_msgs, total, stats_accum = load_messages(
+        idx, localize=localize, user_map=user_map, self_id=user["id"])
     av = None
     av_static = None  # non-animated version for msg-av
 
@@ -6953,7 +7063,10 @@ def run_generation(package_path_str, output_path_str=None):
     # Prefetch Tenor thumbnails with a hard 25 s cap — non-blocking for offline use.
     # These get baked into the HTML as a JS lookup table so thumbnails show
     # instantly without requiring the browser to make cross-origin oEmbed requests.
-    prefetch_tenor_thumbs(channels, all_msgs)
+    if offline:
+        print("  Offline mode: skipping Tenor thumbnails")
+    else:
+        prefetch_tenor_thumbs(channels, all_msgs)
     stats = calc_stats(channels, total, stats_accum)
 
     quests       = load_quests(PACKAGE_PATH)
@@ -6965,19 +7078,6 @@ def run_generation(package_path_str, output_path_str=None):
     orbs         = raw_user.get("current_orbs_balance", 0)
     print(f"Quests: {len(quests)} | Nitro history: {len(nitro_hist)}")
 
-    # Build user ID → display name map for resolving @mentions
-    user_map = {}
-    user_map[user["id"]] = user["global_name"] or user["username"]
-    for r in raw_user.get("relationships", []):
-        u = r.get("user", {})
-        uid = str(u.get("id", ""))
-        name = u.get("global_name") or u.get("username") or ""
-        if uid and name:
-            user_map[uid] = name
-    # Bug #6 fix: second full pass over all_msgs removed.
-    # user_map is populated from relationships above, which covers all known
-    # contacts. A second O(N) pass over every message added marginal coverage
-    # (only bot/unknown authors) at the cost of iterating the full message corpus.
     print(f"User map: {len(user_map)} known users for @mention resolution")
 
     server_icons    = load_server_icons(PACKAGE_PATH, servers, raw_user=raw_user)
@@ -7737,10 +7837,12 @@ class DiscordViewerGUI:
 
 # ─── ENTRY POINT ─────────────────────────────────────────────
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        # CLI mode:  python generate_discord_viewer.py /path/to/package
+    _args = [a for a in sys.argv[1:] if a != "--offline"]
+    if _args:
+        # CLI mode:  python generate_discord_viewer.py /path/to/package [out.html] [--offline]
         try:
-            run_generation(sys.argv[1])
+            run_generation(_args[0], _args[1] if len(_args) > 1 else None,
+                           offline="--offline" in sys.argv[1:])
         except Exception as e:
             print(f"ERROR: {e}", file=sys.stderr)
             sys.exit(1)
