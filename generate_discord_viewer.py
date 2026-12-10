@@ -15,6 +15,7 @@ from datetime import datetime
 from collections import defaultdict, Counter
 
 import checkpoint_data as cd
+import checkpoint_ui as cpui
 
 log = logging.getLogger("discord_viewer")
 logging.basicConfig(level=logging.WARNING, format="[%(levelname)s] %(message)s")
@@ -340,15 +341,24 @@ def load_notes(user_data):
             if text and text.strip()]
 
 def mask_ip(ip):
-    """Keep only the network part of an IP so the HTML never holds the full address."""
-    ip = (ip or "").strip()
-    if not ip:
+    """Keep only the network part of an IP so the HTML never holds the full
+    address: IPv4 → first two octets, IPv6 → first 32 bits (IPv4-mapped IPv6
+    is masked as IPv4). Anything unparseable becomes a placeholder."""
+    import ipaddress
+    raw = (ip or "").strip()
+    if not raw:
         return ""
-    if ":" in ip:
-        parts = [p for p in ip.split(":") if p]
-        return ":".join(parts[:2]) + ":…"
-    parts = ip.split(".")
-    return ".".join(parts[:2] + ["x", "x"]) if len(parts) == 4 else "…"
+    try:
+        addr = ipaddress.ip_address(raw.split("%", 1)[0])
+    except ValueError:
+        return "…"
+    if addr.version == 6 and addr.ipv4_mapped:
+        addr = addr.ipv4_mapped
+    if addr.version == 4:
+        a, b = str(addr).split(".")[:2]
+        return f"{a}.{b}.x.x"
+    net = ipaddress.ip_network(f"{addr}/32", strict=False)
+    return f"{net.network_address}/32".replace("::/32", "::…")
 
 
 def load_sessions(user_data):
@@ -993,6 +1003,7 @@ def generate_html(user, servers_idx, channels, all_msgs, stats, activity, avatar
                     .replace("\u2028", "\\u2028")
                     .replace("\u2029", "\\u2029"))
 
+    UI = cpui.load_ui()
     CHART_TAG = _vendor_script_tag(
         "chart.umd.min.js", "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js")
 
@@ -3558,6 +3569,7 @@ mark.hl.cur{{
   85%{{width:90%}}
   100%{{width:100%}}
 }}
+{UI["css"]}
 </style>
 </head>
 <body>
@@ -3684,7 +3696,7 @@ mark.hl.cur{{
       <div class="conn-grid" id="connections-el"></div>
     </div>
 
-    <!-- ── TOP GAMES ────────────────────────── -->
+    {UI["home_html"]}
 
 
     <!-- ── NOTES (collapsible) ────────────── -->
@@ -3918,6 +3930,7 @@ const GEN_TZ          = {jd(JS["GEN_TZ"])};
 const GAMES           = {jd(JS["GAMES"])};
 const SESSIONS        = {jd(JS["SESSIONS"])};
 const POKER           = {jd(JS["POKER"])};
+const TENOR_THUMBS    = {jd(_TENOR_THUMB_CACHE)};
 let PER_PAGE  = 250;
 
 // ── SVG ICONS ──────────────────────────────────────────────
@@ -4491,6 +4504,7 @@ function openCh(ch) {{
   requestAnimationFrame(() => {{
     area.scrollTop = area.scrollHeight;
   }});
+  if (window.CP && CP.onOpenCh) CP.onOpenCh(ch);
 }} // ─────────────────────────────────
 // ── CUSTOM DATE RANGE PICKER ────────────────────────────────
 const MONTHS_GR = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος',
@@ -4719,6 +4733,7 @@ function applyDateRange() {{
   _a1.innerHTML = ''; delete _a1.dataset.prevDate; delete _a1.dataset.prevTsMs;
   renderMsgs();
   document.getElementById('date-range-picker').classList.remove('visible');
+  if (window.CP && CP.onDateRange) CP.onDateRange();
 }}
 
 function clearDateRange() {{
@@ -4731,6 +4746,7 @@ function clearDateRange() {{
   const _a2 = document.getElementById('msgs');
   _a2.innerHTML = ''; delete _a2.dataset.prevDate; delete _a2.dataset.prevTsMs;
   renderMsgs();
+  if (window.CP && CP.onDateRange) CP.onDateRange();
 }}
 
 // Close DRP on outside click
@@ -4824,8 +4840,7 @@ function _buildAnnotatedFragment(items) {{
         /<a href="(https?:[/][/]tenor[.]com[/]view[/][^"]+)"[^>]*>[^<]+<[/]a>/g,
         (match, url) => {{
           const tenorId = url.split('/').pop().split('-').pop();
-          const _tmap = {jd(_TENOR_THUMB_CACHE)};
-          const _tthumb = _tmap[tenorId] || '';
+          const _tthumb = TENOR_THUMBS[tenorId] || '';
           const _tStyle = _tthumb ? ` style="background-image:url('${{_tthumb}}')"` : '';
           return `<div class="att-tenor" data-tenor-id="${{tenorId}}"><iframe data-src="https://tenor.com/embed/${{tenorId}}" src="" allowfullscreen frameborder="0"></iframe><div class="att-tenor-thumb"${{_tStyle}}></div><div class="att-tenor-overlay"><span class="att-tenor-play-icon">${{SVG_TENOR_PLAY}}</span></div></div>`;
         }}
@@ -4840,7 +4855,7 @@ function _buildAnnotatedFragment(items) {{
         // Tenor link stored as attachment
         if (/tenor[.]com[/]view[/]/.test(url)) {{
           const tenorId = url.split('/').pop().split('-').pop();
-          const tenorThumb = {jd(_TENOR_THUMB_CACHE)}[tenorId] || '';
+          const tenorThumb = TENOR_THUMBS[tenorId] || '';
           const thumbStyle = tenorThumb ? ` style="background-image:url('${{tenorThumb}}')"` : '';
           body += `<div class="att-tenor" data-tenor-id="${{tenorId}}">
   <iframe data-src="https://tenor.com/embed/${{tenorId}}" src="" allowfullscreen frameborder="0"></iframe>
@@ -4915,6 +4930,7 @@ function _buildAnnotatedFragment(items) {{
 
     const row = document.createElement('div');
     row.className = 'msg' + (isCont ? ' cont' : '');
+    if (m.id) row.dataset.mid = m.id;
     row.innerHTML =
       '<div class="msg-av-col">' +
         (isCont ? '<div class="msg-ts-hover">' + fmtTimeShort(m.ts) + '</div>' : avHtml) +
@@ -6462,6 +6478,7 @@ function applyI18n() {{
     const giftBadge = el.querySelector('.nitro-gifted-badge');
     if (giftBadge) giftBadge.textContent = '🎁 ' + (isEl ? 'Δώρο' : 'Gifted');
   }});
+  document.dispatchEvent(new CustomEvent('dv:lang', {{ detail: LANG }}));
 }}
 
 function openSettings() {{
@@ -6472,6 +6489,7 @@ function closeSettings() {{
 }}
 function setLang(lang) {{
   LANG = lang;
+  try {{ localStorage.setItem('dv-lang', lang); }} catch (e) {{}}
   document.querySelectorAll('.lang-opt').forEach(b => {{
     b.classList.toggle('active', b.getAttribute('data-lang') === lang);
   }});
@@ -6768,6 +6786,10 @@ document.addEventListener('mouseover', e => {{
 }});
 
 init();
+try {{
+  const _savedLang = localStorage.getItem('dv-lang');
+  if ((_savedLang === 'el' || _savedLang === 'en') && _savedLang !== LANG) setLang(_savedLang);
+}} catch (e) {{}}
 
 // Dismiss loading screen — small delay so browser paints the full UI first
 requestAnimationFrame(() => {{
@@ -6785,6 +6807,8 @@ window.addEventListener('load', function() {{
   if (_sm) _sm.addEventListener('click', function(e) {{ if (e.target === this) closeSettings(); }});
 }});
 </script>
+{UI["overlay_html"]}
+<script>{UI["js"]}</script>
 
 <!-- SETTINGS MODAL -->
 <div id="settings-modal">

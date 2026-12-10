@@ -34,8 +34,13 @@ class ResolveGamesTest(unittest.TestCase):
 class MaskIpTest(unittest.TestCase):
     def test_ipv4_and_ipv6(self):
         self.assertEqual(g.mask_ip("85.73.12.34"), "85.73.x.x")
-        self.assertEqual(g.mask_ip("2a02:587:1234:5678::1"), "2a02:587:…")
+        self.assertEqual(g.mask_ip("2a02:587:1234:5678::1"), "2a02:587::…")
         self.assertEqual(g.mask_ip(""), "")
+
+    def test_ipv4_mapped_and_garbage(self):
+        self.assertEqual(g.mask_ip("::ffff:85.73.12.34"), "85.73.x.x")
+        self.assertEqual(g.mask_ip("not-an-ip 85.73.12.34"), "…")
+        self.assertEqual(g.mask_ip("fe80::1%eth0"), "fe80::…")
 
 
 class GeneratedExtrasTest(unittest.TestCase):
