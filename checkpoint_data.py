@@ -4,6 +4,7 @@ Pure functions and small classes only: nothing here imports the main module
 or touches global state, so everything can be unit-tested in isolation.
 The main script feeds messages through these while it loads the package.
 """
+import json
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -200,3 +201,201 @@ def link_domains(text):
                 host = host[len(pre):]
         out.append(_HOST_ALIASES.get(host, host))
     return out
+
+
+# ─── ACTIVITY EVENTS (Activity/<folder>/events-*.json) ─────────────────
+
+# Events we count per year (cheap: regex on the raw line, no JSON parse).
+COUNTED_EVENTS = (
+    "app_opened", "add_reaction", "join_call", "start_call", "message_edited",
+    "message_deleted", "slash_command_used", "application_command_used",
+    "notification_clicked", "send_message", "session_start", "join_voice_channel",
+    "voice_connection_success",
+)
+_VOICE_EVENTS = (b'"voice_disconnect"', b'"leave_voice_channel"', b'"video_stream_ended"')
+_ET_RE = re.compile(rb'"event_type"\s*:\s*"([A-Za-z0-9_]+)"')
+_EVTS_RE = re.compile(
+    rb'"(?:timestamp|client_track_timestamp|day_pt)"\s*:\s*"(?:\\")?([0-9][0-9:.TZ +-]{9,40}?)(?:\\")?"')
+_MAX_SESSION_MS = 24 * 3600 * 1000
+_DM_GUILD = (None, "", "0", 0)
+
+
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _first_ms(d, ms_keys, sec_keys):
+    """First positive duration found: *_ms keys are milliseconds, the rest seconds."""
+    for k in ms_keys:
+        v = _num(d.get(k))
+        if v:
+            return v
+    for k in sec_keys:
+        v = _num(d.get(k))
+        if v:
+            return v * 1000
+    return 0.0
+
+
+def _activity_files(pkg_path):
+    for name in ("Activity", "activity"):
+        root = pkg_path / name
+        if root.is_dir():
+            for fp in sorted(root.rglob("*.json")):
+                rel = fp.relative_to(root).parts
+                yield (rel[0] if len(rel) > 1 else ""), fp
+            return
+
+
+def _new_year():
+    return {"voice_ms": 0, "sessions": 0, "longest": None, "speaking_ms": 0, "listening_ms": 0,
+            "stream_ms": 0, "streams": 0, "by_guild": {}, "by_channel": {}, "dm_calls": {},
+            "events": {}, "monthly_voice_ms": [0] * 12}
+
+
+def parse_activity(pkg_path, localize, progress=None):
+    """Scan every Activity sub-folder once.
+
+    Returns {"folders", "files", "duplicates", "totals", "range", "years"} where
+    years[YYYY] holds voice time (total, per server, per voice channel, per DM
+    call), the longest session, speaking/listening split, Go Live time and
+    per-year counts of COUNTED_EVENTS. Folders overlap heavily, so voice and
+    stream events are de-duplicated by event_id and per-year counts take the
+    largest count seen in any single folder. Per month, voice time comes from
+    whichever of voice_disconnect / leave_voice_channel recorded more.
+    """
+    files = list(_activity_files(pkg_path))
+    folders = sorted({f for f, _ in files if f})
+    seen = set()
+    dups = 0
+    totals_by_folder = {}          # folder → {etype: n}
+    counts_by_folder = {}          # folder → {(etype, year): n}
+    sessions = {}                  # (ym, source) → [session dict]
+    streams = []
+    tmin = tmax = None
+    if progress and files:
+        mb = sum(fp.stat().st_size for _, fp in files) / 1048576
+        progress(f"  Activity: scanning {len(files)} files ({mb:,.0f} MB)…")
+
+    for folder, fp in files:
+        totals = totals_by_folder.setdefault(folder, {})
+        counts = counts_by_folder.setdefault(folder, {})
+        try:
+            fh = open(fp, "rb")
+        except OSError:
+            continue
+        with fh:
+            for line in fh:
+                m = _ET_RE.search(line)
+                if not m:
+                    continue
+                etype = m.group(1).decode("ascii")
+                totals[etype] = totals.get(etype, 0) + 1
+                is_voice = any(tok in line for tok in _VOICE_EVENTS) and etype in (
+                    "voice_disconnect", "leave_voice_channel", "video_stream_ended")
+                if etype not in COUNTED_EVENTS and not is_voice:
+                    continue
+                tm = _EVTS_RE.search(line)
+                local = localize.to_datetime(tm.group(1).decode("ascii")) if tm else None
+                if local is None:
+                    continue
+                if tmin is None or local < tmin:
+                    tmin = local
+                if tmax is None or local > tmax:
+                    tmax = local
+                year = f"{local.year:04d}"
+                if etype in COUNTED_EVENTS:
+                    k = (etype, year)
+                    counts[k] = counts.get(k, 0) + 1
+                if not is_voice:
+                    continue
+                try:
+                    d = json.loads(line)
+                except ValueError:
+                    continue
+                key = d.get("event_id") or (etype, tm.group(1), d.get("channel_id"),
+                                            d.get("duration"))
+                if key in seen:
+                    dups += 1
+                    continue
+                seen.add(key)
+                ts = (f"{local.year:04d}-{local.month:02d}-{local.day:02d}"
+                      f"T{local.hour:02d}:{local.minute:02d}:{local.second:02d}")
+                if etype == "video_stream_ended":
+                    if d.get("context") not in (None, "stream"):
+                        continue          # camera, not Go Live
+                    ms = _first_ms(d, ("duration_ms",), ("duration",))
+                    if 0 < ms <= _MAX_SESSION_MS:
+                        streams.append((year, ms))
+                    continue
+                if d.get("context") == "stream":
+                    continue              # Go Live opens its own voice connection
+                if etype == "voice_disconnect":
+                    ms = _first_ms(d, ("duration", "duration_ms", "duration_connected_ms"),
+                                   ("duration_connected",))
+                else:
+                    ms = _first_ms(d, ("duration", "duration_ms"), ())
+                if not 0 < ms <= _MAX_SESSION_MS:
+                    continue
+                ctype = d.get("channel_type")
+                try:
+                    ctype = int(ctype) if ctype is not None else None
+                except (TypeError, ValueError):
+                    ctype = None
+                gid = d.get("guild_id")
+                sessions.setdefault((ts[:7], etype), []).append({
+                    "ts": ts, "ms": ms, "cid": str(d.get("channel_id") or ""),
+                    "gid": "" if gid in _DM_GUILD else str(gid),
+                    "dm": gid in _DM_GUILD or ctype in (1, 3), "group": ctype == 3,
+                    "speak": _first_ms(d, ("duration_speaking_ms",), ("duration_speaking",)),
+                    "listen": _first_ms(d, ("duration_listening_ms",), ("duration_listening",)),
+                })
+
+    years = {}
+    months = sorted({ym for ym, _ in sessions})
+    for ym in months:
+        a = sessions.get((ym, "voice_disconnect"), [])
+        b = sessions.get((ym, "leave_voice_channel"), [])
+        chosen = a if sum(s["ms"] for s in a) >= sum(s["ms"] for s in b) else b
+        for s in chosen:
+            y = years.setdefault(ym[:4], _new_year())
+            y["voice_ms"] += s["ms"]
+            y["sessions"] += 1
+            y["monthly_voice_ms"][int(ym[5:7]) - 1] += s["ms"]
+            y["speaking_ms"] += s["speak"]
+            y["listening_ms"] += s["listen"]
+            if y["longest"] is None or s["ms"] > y["longest"]["ms"]:
+                y["longest"] = {"ms": s["ms"], "ts": s["ts"], "channel_id": s["cid"],
+                                "guild_id": s["gid"], "dm": s["dm"]}
+            if s["dm"]:
+                c = y["dm_calls"].setdefault(s["cid"], {"ms": 0, "n": 0, "group": s["group"]})
+                c["ms"] += s["ms"]
+                c["n"] += 1
+            else:
+                if s["gid"]:
+                    y["by_guild"][s["gid"]] = y["by_guild"].get(s["gid"], 0) + s["ms"]
+                if s["cid"]:
+                    c = y["by_channel"].setdefault(s["cid"], {"ms": 0, "n": 0, "gid": s["gid"]})
+                    c["ms"] += s["ms"]
+                    c["n"] += 1
+    for year, ms in streams:
+        y = years.setdefault(year, _new_year())
+        y["stream_ms"] += ms
+        y["streams"] += 1
+    for counts in counts_by_folder.values():
+        for (etype, year), n in counts.items():
+            ev = years.setdefault(year, _new_year())["events"]
+            ev[etype] = max(ev.get(etype, 0), n)
+    totals = {}
+    for t in totals_by_folder.values():
+        for etype, n in t.items():
+            totals[etype] = max(totals.get(etype, 0), n)
+    fmt = "%Y-%m-%dT%H:%M:%S"
+    return {
+        "folders": folders, "files": len(files), "duplicates": dups, "totals": totals,
+        "range": [tmin.strftime(fmt), tmax.strftime(fmt)] if tmin else [],
+        "years": years,
+    }

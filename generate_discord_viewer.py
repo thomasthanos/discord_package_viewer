@@ -76,6 +76,13 @@ def name_to_color(name):
 
 # Status keywords: map print output → friendly status string
 _STATUS_PATTERNS = [
+    # Most specific first: the first keyword found in a line wins.
+    ("Activity: scanning", "Reading activity (voice, calls)…"),
+    ("Activity summary",   "Activity loaded"),
+    ("Checkpoint:",        "Building Checkpoint…"),
+    ("Game names",         "Looking up game names…"),
+    ("Milestones",         "Finding milestones…"),
+    ("Time zone",          "Converting to local time…"),
     ("Extracting",       "Extracting ZIP…"),
     ("Extraction complete", "Extraction complete"),
     ("Φορτώνω",          "Loading messages…"),
@@ -273,24 +280,6 @@ def load_servers():
     if not p.exists(): return {}
     with open(p, encoding="utf-8") as f:
         return json.load(f)
-
-def load_activity():
-    stats = defaultdict(int)
-    rep_dir = PACKAGE_PATH / "Activity" / "reporting"
-    if not rep_dir.exists(): return stats
-    for fp in rep_dir.glob("*.json"):
-        try:
-            with open(fp, encoding="utf-8") as f:
-                for line_no, line in enumerate(f, 1):
-                    line = line.strip()
-                    if not line: continue
-                    try:
-                        stats[json.loads(line).get("event_type","?")] += 1
-                    except (json.JSONDecodeError, ValueError) as e:
-                        log.warning("Malformed JSON in %s line %d: %s", fp.name, line_no, e)
-        except OSError as e:
-            log.warning("Could not read activity file %s: %s", fp.name, e)
-    return stats
 
 def load_connections(user_data):
     """Extract linked accounts (Spotify, PSN, Epic etc.) from user.json"""
@@ -7031,13 +7020,21 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
     print(f"User: {user['global_name']} (@{user['username']})")
     servers = load_servers()
     print(f"Servers: {len(servers)}")
-    activity = load_activity()
-    print(f"Activity events: {sum(activity.values())}")
     # user ID → display name (for @mentions, DM partners and group DM names).
     # Built before the messages so channel names can use it.
     user_map = build_user_map(user, raw_user)
     localize = cd.Localizer()
     print(f"Time zone: {cd.tz_label()}")
+    act = cd.parse_activity(PACKAGE_PATH, localize, progress=print)
+    activity = act["totals"]            # all-time counts per event type
+    print(f"Activity events: {sum(activity.values())}")
+    if act["files"]:
+        vh = sum(y["voice_ms"] for y in act["years"].values()) / 3600000
+        yrs = sorted(y for y, v in act["years"].items() if v["sessions"])
+        span = f" {yrs[0]}–{yrs[-1]}" if yrs else ""
+        print(f"  Activity summary: folders {', '.join(act['folders']) or '-'} | "
+              f"{sum(y['sessions'] for y in act['years'].values()):,} voice sessions{span} "
+              f"({vh:,.1f} h) | {act['duplicates']:,} duplicates removed")
     with open(PACKAGE_PATH / "Messages" / "index.json", encoding="utf-8") as f:
         idx = json.load(f)
     channels, all_msgs, total, stats_accum = load_messages(
