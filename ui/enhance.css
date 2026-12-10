@@ -1,0 +1,89 @@
+/* ═══ Viewer-wide UI extras: tooltips, context menu, unavailable media ═══ */
+
+/* ── custom tooltip (replaces native title tooltips) ── */
+.uix-tip {
+  position: fixed; z-index: 10050; pointer-events: none; max-width: min(360px, 90vw);
+  padding: 7px 12px; border-radius: 10px; color: #fff;
+  font: 600 12px/1.35 var(--font, 'Noto Sans', system-ui, sans-serif); white-space: pre-line; overflow-wrap: anywhere;
+  background: rgba(8, 10, 22, .96); border: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .08);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  opacity: 0; transform: translateY(4px) scale(.97); transition: opacity .14s ease, transform .14s ease;
+}
+.uix-tip.below { transform: translateY(-4px) scale(.97); }
+.uix-tip.on { opacity: 1; transform: none; }
+.uix-tip::after {
+  content: ''; position: absolute; left: var(--ax, 50%); bottom: -5px; width: 9px; height: 9px; margin-left: -5px;
+  background: rgba(8, 10, 22, .96); border-right: 1px solid rgba(255, 255, 255, .12); border-bottom: 1px solid rgba(255, 255, 255, .12);
+  transform: rotate(45deg);
+}
+.uix-tip.below::after { bottom: auto; top: -5px; transform: rotate(225deg); }
+
+/* ── context menu: title, shortcut hints, keyboard focus, open animation ── */
+#ctx-menu { max-width: 320px; }
+#ctx-menu.open { animation: uixMenuIn .14s cubic-bezier(.2, .9, .3, 1.2) both; }
+#ctx-menu .ctx-title {
+  padding: 7px 12px 6px; margin-bottom: 2px; font: 700 10.5px var(--mono); letter-spacing: .06em; text-transform: uppercase;
+  color: var(--muted, #8b8fb0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+#ctx-menu .ctx-item { padding: 9px 12px; outline: none; }
+#ctx-menu .ctx-item:focus-visible, #ctx-menu .ctx-item:focus { color: #fff; }
+#ctx-menu .ctx-item:focus::before { transform: translateX(0); }
+#ctx-menu .ctx-item:focus::after { transform: scaleY(1); }
+#ctx-menu .ctx-lbl { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; }
+#ctx-menu .ctx-hint {
+  position: relative; margin-left: 14px; padding: 1px 6px; border-radius: 5px; font: 600 10px var(--mono);
+  color: var(--muted, #8b8fb0); background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .08);
+}
+#ctx-menu .ctx-item.danger:hover { color: #ffb3b5; }
+@keyframes uixMenuIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+
+/* ── unavailable media card (deleted GIFs, expired Discord links) ── */
+.mx-gone {
+  position: relative; display: flex; align-items: center; gap: 14px; margin-top: 8px; padding: 14px 16px;
+  width: min(420px, 100%); box-sizing: border-box; overflow: hidden; border-radius: var(--r3, 18px);
+  background:
+    linear-gradient(115deg, rgba(88, 101, 242, .16), rgba(235, 69, 158, .10) 55%, rgba(0, 212, 255, .08)),
+    rgba(10, 12, 26, .72);
+  border: 1px solid rgba(255, 255, 255, .09); border-top-color: rgba(255, 255, 255, .14); border-bottom-color: rgba(0, 0, 0, .45);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .07);
+  animation: mxIn .35s cubic-bezier(.2, .9, .2, 1) both;
+}
+.mx-gone::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .06) 50%, transparent 65%);
+  transform: translateX(-100%); animation: mxShine 3.8s ease-in-out infinite;
+}
+.mx-gone-art {
+  position: relative; flex-shrink: 0; width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center;
+  background: linear-gradient(135deg, rgba(88, 101, 242, .45), rgba(178, 69, 232, .35)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2);
+}
+.mx-gif .mx-gone-art { background: linear-gradient(135deg, rgba(235, 69, 158, .5), rgba(249, 115, 22, .35)); }
+.mx-video .mx-gone-art { background: linear-gradient(135deg, rgba(14, 165, 233, .45), rgba(88, 101, 242, .35)); }
+.mx-gone-ico { font-size: 26px; filter: grayscale(.35); opacity: .9; animation: mxBob 2.6s ease-in-out infinite; }
+.mx-gone-slash { position: absolute; width: 64%; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .85); transform: rotate(-38deg); box-shadow: 0 0 0 2px rgba(10, 12, 26, .6); }
+.mx-gone { flex-wrap: wrap; }
+.mx-gone-body { flex: 1 1 150px; min-width: 0; }
+.mx-gone-btn { margin-left: auto; }
+.mx-gone-t { font-weight: 700; font-size: 14px; color: #fff; }
+.mx-gone-s { margin-top: 3px; font: 500 11.5px var(--mono); color: var(--muted, #8b8fb0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mx-gone-btn {
+  position: relative; flex-shrink: 0; padding: 8px 13px; border-radius: 999px; text-decoration: none; white-space: nowrap;
+  font: 700 12px var(--font, system-ui); color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .14);
+  transition: background .18s, transform .18s;
+}
+.mx-gone-btn:hover { background: rgba(88, 101, 242, .55); transform: translateY(-1px); text-decoration: none; }
+@keyframes mxIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes mxShine { 0%, 60% { transform: translateX(-100%); } 90%, 100% { transform: translateX(100%); } }
+@keyframes mxBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+/* version line in settings */
+.settings-ver { margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .06); font: 500 11px var(--mono); color: var(--muted, #8b8fb0); text-align: center; letter-spacing: .04em; }
+
+/* keyboard focus for rail icons */
+#rail .rail-icon:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .uix-tip, #ctx-menu.open, .mx-gone, .mx-gone::before, .mx-gone-ico { animation: none !important; transition: none !important; }
+}

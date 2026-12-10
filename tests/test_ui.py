@@ -58,7 +58,36 @@ class UiFilesTest(unittest.TestCase):
         from unittest import mock
         with mock.patch.object(checkpoint_ui, "_read", lambda name: ""):
             ui = checkpoint_ui.load_ui()
-        self.assertEqual(ui, {"css": "", "js": "", "home_html": "", "overlay_html": ""})
+        self.assertEqual(ui, {"css": "", "js": "", "enhance_js": "", "home_html": "", "overlay_html": ""})
+
+    def test_enhance_js_compiles_and_is_injected(self):
+        src = (ROOT / "ui" / "enhance.js").read_text(encoding="utf-8")
+        res = node_check(src)
+        if res != "skip":
+            self.assertIsNone(res, res)
+        html = generated_html()[0]
+        self.assertIn("window.UIX", html)
+        self.assertIn(".uix-tip", html)
+        self.assertIn("UIX.onContextMenu", html)
+
+    def test_version_in_output(self):
+        import generate_discord_viewer as g
+        html = generated_html()[0]
+        self.assertIn('content="Discord Archive Viewer %s"' % g.__version__, html)
+
+
+class TenorGoneTest(unittest.TestCase):
+    def test_404_marks_gif_as_deleted(self):
+        import io
+        import urllib.error
+        from unittest import mock
+        import generate_discord_viewer as g
+        err = urllib.error.HTTPError("u", 404, "Not Found", {}, io.BytesIO(b""))
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            self.assertIsNone(g.fetch_tenor_thumb("123"))
+        err500 = urllib.error.HTTPError("u", 500, "err", {}, io.BytesIO(b""))
+        with mock.patch("urllib.request.urlopen", side_effect=err500):
+            self.assertEqual(g.fetch_tenor_thumb("123"), "")
 
 
 if __name__ == "__main__":

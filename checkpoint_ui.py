@@ -84,14 +84,19 @@ OVERLAY_HTML = """<!-- ── CHECKPOINT OVERLAY ──────────�
 
 
 def load_ui():
-    """Strings for the template: css, js, home_html, overlay_html."""
+    """Strings for the template: css, js, enhance_js, home_html, overlay_html."""
     js = _read("checkpoint.js")
     css = _read("checkpoint.css")
+    # Viewer-wide extras (tooltips, context menu, shortcuts) work even if the
+    # Checkpoint files are missing.
+    ex_js = _read("enhance.js").replace("</script", "<\\/script")
+    ex_css = _read("enhance.css").replace("</style", "<\\/style")
     if not js:
-        return {"css": "", "js": "", "home_html": "", "overlay_html": ""}
+        return {"css": ex_css, "js": "", "enhance_js": ex_js, "home_html": "", "overlay_html": ""}
     return {
-        "css": css.replace("</style", "<\\/style"),
+        "css": css.replace("</style", "<\\/style") + "\n" + ex_css,
         "js": js.replace("</script", "<\\/script"),
+        "enhance_js": ex_js,
         "home_html": HOME_HTML,
         "overlay_html": OVERLAY_HTML,
     }

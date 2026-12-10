@@ -29,6 +29,8 @@ try:
 except Exception:
     pass
 
+__version__ = "4.0.1"
+
 PACKAGE_PATH = None   # Set dynamically by CLI arg or GUI selection
 OUTPUT_FILE  = None   # Derived: package_parent / "discord_viewer.html"
 
@@ -522,6 +524,8 @@ def fetch_tenor_thumb(tenor_id):
     ua = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
           "AppleWebKit/537.36 (KHTML, like Gecko) "
           "Chrome/124.0.0.0 Safari/537.36")
+    # Returns the thumbnail URL, "" when unknown (network trouble), or None
+    # when Tenor says the GIF no longer exists.
     for attempt in range(4):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": ua})
@@ -535,7 +539,9 @@ def fetch_tenor_thumb(tenor_id):
                 _t.sleep(wait)
                 continue
             log.debug("Tenor HTTP %d for %s", e.code, tenor_id)
-            return ""
+            # 404/410 → the GIF was deleted: remember it so the viewer can show
+            # a "no longer available" card instead of Tenor's 404 page.
+            return None if e.code in (404, 410) else ""
         except Exception as e:
             if attempt < 1:
                 _t.sleep(0.2 + _r.uniform(0, 0.2))
@@ -846,7 +852,9 @@ def prefetch_tenor_thumbs(channels, all_msgs):
             ex.shutdown(wait=False)
     timed_out = len(tenor_ids) - done[0]
     found = sum(1 for v in _TENOR_THUMB_CACHE.values() if v)
-    print(f"  Tenor thumbs: {found} found, {failed[0]} failed, {timed_out} timed-out")
+    gone = sum(1 for v in _TENOR_THUMB_CACHE.values() if v is None)
+    print(f"  Tenor thumbs: {found} found, {gone} deleted, {failed[0] - gone} failed, "
+          f"{timed_out} timed-out")
     if found == 0 and len(tenor_ids) > 0:
         log.warning("All %d Tenor fetches failed/timed-out — "
                     "you may be offline or rate-limited.", len(tenor_ids))
@@ -1019,7 +1027,7 @@ let contentHtml = linkify(raw);
         return '<span class="mention mention-role">@' + rid + '</span>';
       });
       contentHtml = contentHtml.replace(/&lt;#(\d+)&gt;/g, function(_, cid) {
-        var dch = CHANNELS.find(function(x) { return x.id === cid; });
+        var dch = CH_BY_ID[cid];
         var dchName = dch ? dch.name : cid;
         return '<span class="mention mention-ch">#' + dchName + '</span>';
       });
@@ -1035,6 +1043,7 @@ let contentHtml = linkify(raw);
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="generator" content="Discord Archive Viewer {__version__}">
 <title>Discord Archive · {user.get('global_name','')}</title>
 <link rel="icon" type="image/x-icon" href="{ICO_B64}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3891,6 +3900,7 @@ mark.hl.cur{{
 const USER      = {jd(JS["USER"])};
 const SERVERS   = {jd(JS["SERVERS"])};
 const CHANNELS  = {jd(JS["CHANNELS"])};
+const CH_BY_ID  = Object.fromEntries(CHANNELS.map(c => [c.id, c]));
 // Lazy message loader — reads per-channel <script type="application/json"> tags on demand
 const _MSG_CACHE = {{}};
 function getMsgs(id) {{
@@ -3947,6 +3957,7 @@ function hslGrad(h, a=0.9) {{
   return `linear-gradient(135deg,hsl(${{h}},70%,${{a>0.5?38:28}}%) 0%,hsl(${{(h+40)%360}},65%,${{a>0.5?48:38}}%) 100%)`;
 }}
 function hslSolid(h) {{ return `hsl(${{h}},60%,42%)`; }}
+function _loc() {{ return LANG === 'el' ? 'el-GR' : 'en-GB'; }}
 
 function srvColor(name) {{
   const h = SRV_COLORS[name];
@@ -4203,7 +4214,7 @@ function buildWordCloud() {{
     const span  = document.createElement('span');
     span.className = 'wc-word';
     span.textContent = word;
-    span.title = `${{word}}: ${{cnt.toLocaleString('el-GR')}} φορές`;
+    span.title = `${{word}}: ${{cnt.toLocaleString(_loc())}} ${{LANG==='el'?'φορές':'times'}}`;
     span.style.cssText = `font-size:${{size}}px;color:hsl(${{h}},65%,65%);opacity:${{op.toFixed(2)}}`;
     el.appendChild(span);
   }});
@@ -4277,10 +4288,6 @@ function buildRail() {{
         filterSrv(name); activateRail(el);
       }}
     }};
-    el.addEventListener('contextmenu', (e) => {{
-      e.preventDefault();
-      openSrvDetail(sid, name);
-    }});
     wrap.appendChild(el);
     rail.appendChild(wrap);
   }});
@@ -4484,7 +4491,7 @@ function openCh(ch) {{
   document.getElementById('hdr-name-el').textContent = ch.name;
   document.getElementById('hdr-sep-el').textContent  = ch.server ? ' · ' : '';
   document.getElementById('hdr-srv-el').textContent  = ch.server||'';
-  document.getElementById('hdr-cnt-el').textContent  = ch.count.toLocaleString('el-GR')+(LANG==='el'?' μηνύματα':' messages');
+  document.getElementById('hdr-cnt-el').textContent  = ch.count.toLocaleString(_loc())+(LANG==='el'?' μηνύματα':' messages');
   
   // Deactivate Home icon if navigating to a channel
   if (ch.type === 'DM') {{
@@ -4587,7 +4594,9 @@ function _drpUpdateFocusUI() {{
   document.getElementById('drp-field-start').classList.toggle('focus', _drp.focus==='start');
   document.getElementById('drp-field-end').classList.toggle('focus', _drp.focus==='end');
   const hint = document.getElementById('drp-hint');
-  if (hint) hint.textContent = _drp.focus==='start' ? 'Επιλέξτε αρχική ημερομηνία' : 'Επιλέξτε τελική ημερομηνία';
+  if (hint) hint.textContent = _drp.focus==='start'
+    ? (LANG==='el' ? 'Επιλέξτε αρχική ημερομηνία' : 'Select start date')
+    : (LANG==='el' ? 'Επιλέξτε τελική ημερομηνία' : 'Select end date');
 }}
 
 function _drpRender() {{
@@ -4846,6 +4855,7 @@ function _buildAnnotatedFragment(items) {{
         /<a href="(https?:[/][/]tenor[.]com[/]view[/][^"]+)"[^>]*>[^<]+<[/]a>/g,
         (match, url) => {{
           const tenorId = url.split('/').pop().split('-').pop();
+          if (TENOR_THUMBS[tenorId] === null) return _mediaGone('gif', url);
           const _tthumb = TENOR_THUMBS[tenorId] || '';
           const _tStyle = _tthumb ? ` style="background-image:url('${{_tthumb}}')"` : '';
           return `<div class="att-tenor" data-tenor-id="${{tenorId}}"><iframe data-src="https://tenor.com/embed/${{tenorId}}" src="" allowfullscreen frameborder="0"></iframe><div class="att-tenor-thumb"${{_tStyle}}></div><div class="att-tenor-overlay"><span class="att-tenor-play-icon">${{SVG_TENOR_PLAY}}</span></div></div>`;
@@ -4861,6 +4871,7 @@ function _buildAnnotatedFragment(items) {{
         // Tenor link stored as attachment
         if (/tenor[.]com[/]view[/]/.test(url)) {{
           const tenorId = url.split('/').pop().split('-').pop();
+          if (TENOR_THUMBS[tenorId] === null) {{ body += _mediaGone('gif', url); return; }}
           const tenorThumb = TENOR_THUMBS[tenorId] || '';
           const thumbStyle = tenorThumb ? ` style="background-image:url('${{tenorThumb}}')"` : '';
           body += `<div class="att-tenor" data-tenor-id="${{tenorId}}">
@@ -5186,7 +5197,7 @@ const _CHART_DEFAULTS = {{
       displayColors: false,
       callbacks: {{
         title: (ctx) => ctx[0].label,
-        label: (ctx) => `  ${{Number(ctx.raw).toLocaleString('el-GR')}} ${{LANG==='el'?'μηνύματα':'messages'}}`
+        label: (ctx) => `  ${{Number(ctx.raw).toLocaleString(_loc())}} ${{LANG==='el'?'μηνύματα':'messages'}}`
       }}
     }},
   }},
@@ -5224,11 +5235,15 @@ let _activityTab = 'month';
 
 // ── ACTIVITY CHART FUNCTIONS ──────────────────────────────
 function getActivityDataset(tab) {{
-  const monthNames = ['Ιαν','Φεβ','Μαρ','Απρ','Μαϊ','Ιουν','Ιουλ','Αυγ','Σεπ','Οκτ','Νοε','Δεκ'];
-
+  const loc = _loc();
   if (tab === 'month') {{
+    const multiYear = STATS.monthly.length && STATS.monthly[0][0].slice(0, 4) !== STATS.monthly[STATS.monthly.length - 1][0].slice(0, 4);
     return {{
-      labels: STATS.monthly.map(([ym]) => {{ const [,m]=ym.split('-'); return monthNames[parseInt(m)-1]; }}),
+      labels: STATS.monthly.map(([ym]) => {{
+        const [y, m] = ym.split('-').map(Number);
+        const mon = new Date(y, m - 1, 1).toLocaleDateString(loc, {{ month: 'short' }}).replace('.', '');
+        return multiYear ? `${{mon}} '${{String(y).slice(2)}}` : mon;
+      }}),
       data:   STATS.monthly.map(m => m[1]),
       skip:   1
     }};
@@ -5237,15 +5252,16 @@ function getActivityDataset(tab) {{
   if (tab === '90d' || tab === '30d' || tab === '7d') {{
     const limit = tab === '90d' ? 90 : (tab === '30d' ? 30 : 7);
     const skip  = tab === '90d' ? 7 : (tab === '30d' ? 3 : 1);
-    
-    // Get last N days from daily stats
-    const keys = STATS.daily.map(d => d[0]).slice(-limit);
+    // Real calendar days ending on the last day with messages (empty days count as 0)
     const dataMap = Object.fromEntries(STATS.daily);
-    
+    const last = STATS.daily.length ? STATS.daily[STATS.daily.length - 1][0] : _localDateStr(new Date());
+    const [ly, lm, ld] = last.split('-').map(Number);
+    const keys = [];
+    for (let i = limit - 1; i >= 0; i--) keys.push(_localDateStr(new Date(ly, lm - 1, ld - i)));
     return {{
       labels: keys.map(k => {{
-        const [,m,d] = k.split('-');
-        return `${{parseInt(d)}}/${{parseInt(m)}}`;
+        const [y, m, d] = k.split('-').map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString(loc, {{ day: 'numeric', month: 'short' }}).replace('.', '');
       }}),
       data: keys.map(k => dataMap[k] || 0),
       skip: skip
@@ -5752,7 +5768,7 @@ function closeLB() {{
   img.style.display = '';
   vid.style.display = 'none';
 }}
-document.addEventListener('keydown', e => {{ if(e.key==='Escape') {{ closeLB(); closeCtxMenu(); closeSettings(); }} }});
+document.addEventListener('keydown', e => {{ if(e.key==='Escape') {{ closeLB(); closeCtxMenu(); closeSettings(); if (typeof closeSrvDetail === 'function') closeSrvDetail(); }} }});
 
 // ── CONTEXT MENU ────────────────────────────────────────────
 let _ctxTarget = null;
@@ -5805,33 +5821,12 @@ function showToast(msg) {{
   t._tmr = setTimeout(() => {{ t.style.opacity='0'; t.style.transform='translateX(-50%) translateY(10px)'; }}, 2200);
 }}
 
-// Disable native right-click everywhere, show custom menu on targets
+// Custom right-click menu everywhere (built by ui/enhance.js); inputs keep the
+// native menu so paste etc. still work.
 document.addEventListener('contextmenu', e => {{
-  // Check if right-clicked on a ch-item
-  const chItem = e.target.closest('.ch-item');
-  if (chItem) {{
-    const id   = chItem.dataset.id || '';
-    const name = chItem.querySelector('.ch-name')?.textContent || '';
-    showCtxMenu(e, id, name);
-    return;
-  }}
-  // Check srv-card
-  const srvCard = e.target.closest('.srv-card');
-  if (srvCard) {{
-    const name = srvCard.querySelector('.srv-card-name')?.textContent || '';
-    showCtxMenu(e, '', name);
-    return;
-  }}
-  // Check dm-row
-  const dmRow = e.target.closest('.dm-row');
-  if (dmRow) {{
-    const id   = dmRow.dataset.id || '';
-    const name = dmRow.querySelector('.dm-name')?.textContent || '';
-    showCtxMenu(e, id, name);
-    return;
-  }}
-  // Everywhere else — block native menu
-  e.preventDefault();
+  const r = window.UIX && UIX.onContextMenu ? UIX.onContextMenu(e) : false;
+  if (r === 'native') return;
+  if (!r) e.preventDefault();
 }});
 
 // Close context menu on click elsewhere
@@ -6434,13 +6429,13 @@ function applyI18n() {{
   // update hdr-cnt-el if a channel is open
   if (curCh) {{
     document.getElementById('hdr-cnt-el').textContent =
-      curCh.count.toLocaleString('el-GR') + (LANG === 'el' ? ' μηνύματα' : ' messages');
+      curCh.count.toLocaleString(_loc()) + (LANG === 'el' ? ' μηνύματα' : ' messages');
   }}
   // update server rail data-tips
   document.querySelectorAll('[data-cnt][data-name]').forEach(el => {{
     const name = el.getAttribute('data-name');
     const cnt  = el.getAttribute('data-cnt');
-    el.setAttribute('data-tip', `${{name}} (${{Number(cnt).toLocaleString('el-GR')}} ${{LANG==='el'?'μηνύματα':'messages'}})`);
+    el.setAttribute('data-tip', `${{name}} (${{Number(cnt).toLocaleString(_loc())}} ${{LANG==='el'?'μηνύματα':'messages'}})`);
   }});
 
   // ── Re-translate dynamically built content ──────────────────
@@ -6484,6 +6479,8 @@ function applyI18n() {{
     const giftBadge = el.querySelector('.nitro-gifted-badge');
     if (giftBadge) giftBadge.textContent = '🎁 ' + (isEl ? 'Δώρο' : 'Gifted');
   }});
+  const _rh = document.getElementById('rail-home');
+  if (_rh) _rh.dataset.tip = LANG === 'el' ? 'Αρχική' : 'Home';
   document.dispatchEvent(new CustomEvent('dv:lang', {{ detail: LANG }}));
 }}
 
@@ -6503,65 +6500,60 @@ function setLang(lang) {{
 }}
 
 // ── EXPIRED / 404 ATTACHMENT HANDLER ───────────────────────
+// ── UNAVAILABLE MEDIA CARD (deleted GIFs, expired CDN links) ─────────
+// Discord attachment links in data packages are signed and expire, and Tenor
+// GIFs get deleted, so a friendly card replaces the browser's broken image /
+// Tenor's bare "404 Not Found" page.
+function _mediaGone(kind, url) {{
+  const isEl = LANG === 'el';
+  const raw  = String(url || '').split('?')[0].split('/').pop() || '';
+  let name;
+  if (kind === 'gif') {{
+    name = decodeURIComponent(raw).replace(/-?\\d+$/, '').replace(/[-_]+/g, ' ').trim() || 'GIF';
+  }} else {{
+    try {{ name = decodeURIComponent(raw); }} catch (e) {{ name = raw; }}
+    name = name || 'attachment';
+  }}
+  const meta = {{
+    gif:   ['🎞️', isEl ? 'Το GIF δεν υπάρχει πια'          : 'This GIF is no longer available', 'Tenor'],
+    image: ['🖼️', isEl ? 'Η εικόνα δεν είναι διαθέσιμη'      : 'Image unavailable',  isEl ? 'Το link του Discord έληξε' : 'The Discord link has expired'],
+    video: ['🎬', isEl ? 'Το βίντεο δεν είναι διαθέσιμο'      : 'Video unavailable',  isEl ? 'Το link του Discord έληξε' : 'The Discord link has expired'],
+    audio: ['🎵', isEl ? 'Ο ήχος δεν είναι διαθέσιμος'        : 'Audio unavailable',  isEl ? 'Το link του Discord έληξε' : 'The Discord link has expired'],
+  }}[kind] || ['📎', isEl ? 'Μη διαθέσιμο' : 'Unavailable', ''];
+  const btn = kind === 'gif' ? (isEl ? 'Άνοιγμα στο Tenor' : 'Open on Tenor') : (isEl ? 'Δοκίμασε ξανά' : 'Try anyway');
+  return `<div class="mx-gone mx-${{kind}}" data-gone-url="${{escUrl(url)}}">`
+    + `<div class="mx-gone-art"><span class="mx-gone-ico">${{meta[0]}}</span><span class="mx-gone-slash"></span></div>`
+    + `<div class="mx-gone-body"><div class="mx-gone-t">${{meta[1]}}</div>`
+    + `<div class="mx-gone-s" title="${{esc(name)}}">${{esc(name)}}${{meta[2] ? ' · ' + meta[2] : ''}}</div></div>`
+    + `<a class="mx-gone-btn" href="${{escUrl(url)}}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${{btn}} ↗</a></div>`;
+}}
+
+function _mediaKind(url) {{
+  const ext = String(url || '').split('?')[0].split('.').pop().toLowerCase();
+  return /^(mp4|mov|webm|mkv|m4v)$/.test(ext) ? 'video'
+       : /^(mp3|ogg|wav|opus|flac|m4a)$/.test(ext) ? 'audio' : 'image';
+}}
+
 function _imgExpired(img) {{
   try {{
-    const url  = img.src || '';
-    const raw  = url.split('/').pop() || 'image';
-    const fn   = decodeURIComponent(raw.split('?')[0]) || 'attachment';
-    const wrap = img.parentElement;
-    if (!wrap) return;
-
-    // Determine the display icon based on extension
-    const ext = fn.split('.').pop().toLowerCase();
-    const ico = ext === 'gif' ? '🎞️'
-              : /^(mp4|mov|webm|mkv)$/.test(ext) ? '🎥'
-              : /^(mp3|ogg|wav|opus|flac)$/.test(ext) ? '🎵'
-              : '🖼️';
-
-    img.style.display = 'none';
-    // Remove zoom/lightbox cursor so the placeholder link works cleanly
-    wrap.style.cursor = 'default';
-    wrap.style.background = 'none';
-    wrap.style.border = 'none';
-    wrap.style.boxShadow = 'none';
-    wrap.style.transform = 'none';
-    try {{ wrap.removeAttribute('onclick'); }} catch(e) {{}}
-    // Hide any sibling play buttons (GIF overlay, etc.)
-    wrap.querySelectorAll('.gif-play-btn,.att-tenor-overlay').forEach(el => el.style.display='none');
-
-    const ph = document.createElement('a');
-    ph.className = 'att-expired-ph';
-    ph.href = url;
-    ph.target = '_blank';
-    ph.rel = 'noopener noreferrer';
-    ph.title = 'Expired CDN link — click to try in browser';
-    ph.onclick = e => e.stopPropagation();
-    ph.innerHTML = `<span class="att-exp-ico">${{ico}}</span>`
-                 + `<span class="att-exp-name">${{fn}}</span>`
-                 + `<span class="att-exp-lbl">🚫 Unavailable · tap to try</span>`;
-    wrap.appendChild(ph);
+    const wrap = img.closest('.att-img, .att-gif-wrap') || img.parentElement;
+    if (!wrap || wrap.dataset.goneShown) return;
+    wrap.dataset.goneShown = '1';
+    const url = img.getAttribute('src') || img.src || '';
+    const tmp = document.createElement('div');
+    tmp.innerHTML = _mediaGone(_mediaKind(url), url);
+    wrap.replaceWith(tmp.firstElementChild);
   }} catch(e) {{}}
 }}
 
 function _vidExpired(vidId, url) {{
   try {{
     const wrap = document.getElementById('wrap_' + vidId);
-    if (!wrap || wrap.dataset.expiredShown) return;
-    wrap.dataset.expiredShown = '1';
-    const raw = url.split('/').pop() || 'video';
-    const fn  = decodeURIComponent(raw.split('?')[0]) || 'video';
-    wrap.style.cssText = 'background:none;border:none;box-shadow:none';
-    wrap.innerHTML = '';
-    const ph = document.createElement('a');
-    ph.className = 'att-expired-ph';
-    ph.href = url;
-    ph.target = '_blank';
-    ph.rel = 'noopener noreferrer';
-    ph.title = 'Expired CDN link — click to try in browser';
-    ph.innerHTML = `<span class="att-exp-ico">🎥</span>`
-                 + `<span class="att-exp-name">${{fn}}</span>`
-                 + `<span class="att-exp-lbl">⏱ Expired · tap to retry</span>`;
-    wrap.appendChild(ph);
+    if (!wrap || wrap.dataset.goneShown) return;
+    wrap.dataset.goneShown = '1';
+    const tmp = document.createElement('div');
+    tmp.innerHTML = _mediaGone('video', url);
+    wrap.replaceWith(tmp.firstElementChild);
   }} catch(e) {{}}
 }}
 
@@ -6815,6 +6807,7 @@ window.addEventListener('load', function() {{
 </script>
 {UI["overlay_html"]}
 <script>{UI["js"]}</script>
+<script>{UI["enhance_js"]}</script>
 
 <!-- SETTINGS MODAL -->
 <div id="settings-modal">
@@ -6831,6 +6824,7 @@ window.addEventListener('load', function() {{
           <button class="lang-opt active" data-lang="en" onclick="setLang('en')">🇬🇧 English</button>
         </div>
       </div>
+      <div class="settings-ver">Discord Archive Viewer · v{__version__}</div>
     </div>
   </div>
 </div>
@@ -7106,7 +7100,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
     if not (PACKAGE_PATH / "Messages" / "index.json").exists():
         raise FileNotFoundError("Not a valid Discord data package: missing Messages/index.json")
 
-    print("Discord Archive Viewer v4"); print("="*50)
+    print(f"Discord Archive Viewer v{__version__}"); print("="*50)
 
     # Load raw user.json for functions that need the full data
     with open(PACKAGE_PATH / "Account" / "user.json", encoding="utf-8") as f:
@@ -7280,7 +7274,7 @@ class DiscordViewerGUI:
     def __init__(self, ctk_mod):
         self.ctk = ctk_mod
         self.root = ctk_mod.CTk()
-        self.root.title("Discord Archive Viewer v4")
+        self.root.title(f"Discord Archive Viewer v{__version__}")
         self.root.resizable(False, False)
         _mw, _mh = 720, 560
         self.root.geometry(f"{_mw}x{_mh}")

@@ -227,7 +227,7 @@
       `referrerpolicy="no-referrer" data-fb="${E(initials(name))}" onerror="this.replaceWith(CP._fb(this))">`;
   }
   function srvIcon(gid, name, size) {
-    const url = gid && has('SERVER_ICONS') && SERVER_ICONS[gid];
+    const url = gid && (typeof SERVER_ICONS !== 'undefined') && SERVER_ICONS[gid];
     const bg = has('hslGrad') && has('srvColor') ? hslGrad(srvColor(name || '?'), 1) : '#5865f2';
     const st = `width:${size}px;height:${size}px;background:${bg}`;
     if (url) return `<img class="si" style="${st}" src="${E(url)}" alt="" loading="lazy" data-fb="${E(abbr(name))}" onerror="this.replaceWith(CP._fb(this))">`;
@@ -443,7 +443,7 @@
   function popServer(s, y) {
     const key = 'g:' + (s.gid || s.name);
     const top = (y.top_channels || []).find(c => (s.gid && c.gid === s.gid) || (!s.gid && c.server === s.name));
-    const canDetail = s.gid && has('SERVERS') && SERVERS[s.gid] && has('openSrvDetail');
+    const canDetail = s.gid && (typeof SERVERS !== 'undefined') && SERVERS[s.gid] && has('openSrvDetail');
     return popHead(srvIcon(s.gid, s.name, 46).replace('class="si"', 'class="si" style="border-radius:14px"'), E(s.name), '') +
       `<div class="cp-pop-body"><div class="cp-pop-stats">` +
       `<div><b>${nf(s.msgs)}</b><span>${t('msgs_in', { y: y.year })}</span></div>` +
@@ -643,6 +643,11 @@
     if (restoreFocus !== false && S.lastFocus && S.lastFocus.focus) { try { S.lastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   }
   CP.open = open; CP.close = close;
+  CP.next = () => next(); CP.prev = () => prev();
+  CP.togglePause = () => setPaused(!S.paused);
+  CP.save = () => saveShare();
+  CP.state = () => ({ open: S.open, paused: S.paused, year: S.year,
+    key: S.slides[S.i] ? S.slides[S.i].key : null, hasYears: YEARS.length > 0 });
   function onKey(e) {
     if (!S.open) return;
     const tag = (e.target && e.target.tagName) || '';
@@ -1051,7 +1056,7 @@
     if (!animate) html = html.replace(' anim"', '"');
     $('#cp-hm').innerHTML = html +
       `<div class="cp-hm-foot"><span class="cp-hm-stats">${t('hm_stats', { n: nf(total), d: nf(days.length), s: nf(yearStreak(HMS.year)) })}` +
-      (has('GEN_TZ') && GEN_TZ ? ` · ${t('tz_note', { tz: GEN_TZ })}` : '') + `</span>` +
+      ((typeof GEN_TZ !== 'undefined') && GEN_TZ ? ` · ${t('tz_note', { tz: GEN_TZ })}` : '') + `</span>` +
       `<span class="cp-hm-legend">${t('hm_less')} ${swatch.map(c => `<i style="background:${c}"></i>`).join('')} ${t('hm_more')}</span></div>`;
   }
   function renderOTD() {
@@ -1080,11 +1085,11 @@
     const sec = $('#cp-sec-miles');
     if (!sec) return;
     const items = [];
-    if (has('USER') && USER.created_at) items.push({ ico: '🎂', title: tx('ms_account'), d: USER.created_at.slice(0, 10) });
+    if ((typeof USER !== 'undefined') && USER.created_at) items.push({ ico: '🎂', title: tx('ms_account'), d: USER.created_at.slice(0, 10) });
     MILES.forEach(m => items.push({
       ico: m.n === 1 ? '🌱' : m.n >= 100000 ? '🏆' : m.n >= 10000 ? '🥇' : '⭐',
       title: m.n === 1 ? tx('ms_first') : tx('ms_nth', { n: nf(m.n) }), d: m.ts.slice(0, 10), q: m.preview, ch: m.ch, mid: m.id }));
-    const nitro = has('NITRO_HISTORY') && (NITRO_HISTORY || []).find(x => x.started);
+    const nitro = (typeof NITRO_HISTORY !== 'undefined') && (NITRO_HISTORY || []).find(x => x.started);
     if (nitro) items.push({ ico: '💎', title: tx('ms_nitro', { tier: nitro.tier || 'Nitro' }), d: nitro.started });
     let best = null;
     Object.keys(HM).forEach(k => { if (!best || HM[k][0] > HM[best][0]) best = k; });
@@ -1220,7 +1225,7 @@
     document.addEventListener('dv:lang', () => {
       renderHome(false);
       if (S.open) { labelControls(); setYear(S.year); }
-      if (has('curCh') && curCh) CP.onDateRange();
+      if ((typeof curCh !== 'undefined') && curCh) CP.onDateRange();
     });
   }
   function init() {

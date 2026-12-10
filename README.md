@@ -34,6 +34,9 @@ When you request your data from Discord, you receive a ZIP file containing all y
 - **On this day & milestones** - what you wrote on today's date in past years, plus your 1st, 1,000th, 10,000th… message, biggest day and Nitro start, each one click away from the original message
 - **Games, devices & poker** - top games by playtime (with names and icons), login sessions (IP addresses partly hidden) and Discord Poker Night stats
 - **Local time everywhere** - Discord stores times in UTC; the viewer converts them to your time zone, so charts, streaks and the chat show the hours you actually lived
+- **Custom right-click menu & tooltips** - context-aware actions everywhere (copy a message, its ID or Discord link, open links and images, copy channel/server IDs, control the Checkpoint) and styled tooltips instead of the browser's
+- **Friendly "unavailable" cards** - deleted Tenor GIFs and expired Discord attachment links show a clear card with a retry link instead of a broken image or a bare "404 Not Found"
+- **Keyboard shortcuts** - `S` or `/` search the open chat, `C` opens the Checkpoint, `H` goes Home, `Esc` closes any dialog
 
 > **About the recap numbers:** the data package only contains *your* messages, so the Sidekick and Squad are ranked by the messages you sent in DMs plus time in DM calls (blocked users are left out). Voice hours come from the package's `Activity` folder, if you requested it; who else was in a server voice channel isn't in the package. Game hours are all-time totals.
 
