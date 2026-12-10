@@ -329,7 +329,7 @@ def parse_activity(pkg_path, localize, progress=None):
                         continue          # camera, not Go Live
                     ms = _first_ms(d, ("duration_ms",), ("duration",))
                     if 0 < ms <= _MAX_SESSION_MS:
-                        streams.append((year, ms))
+                        streams.append((year, int(ms)))
                     continue
                 if d.get("context") == "stream":
                     continue              # Go Live opens its own voice connection
@@ -347,11 +347,12 @@ def parse_activity(pkg_path, localize, progress=None):
                     ctype = None
                 gid = d.get("guild_id")
                 sessions.setdefault((ts[:7], etype), []).append({
-                    "ts": ts, "ms": ms, "cid": str(d.get("channel_id") or ""),
+                    "ts": ts, "ms": int(ms), "cid": str(d.get("channel_id") or ""),
                     "gid": "" if gid in _DM_GUILD else str(gid),
                     "dm": gid in _DM_GUILD or ctype in (1, 3), "group": ctype == 3,
-                    "speak": _first_ms(d, ("duration_speaking_ms",), ("duration_speaking",)),
-                    "listen": _first_ms(d, ("duration_listening_ms",), ("duration_listening",)),
+                    "speak": int(_first_ms(d, ("duration_speaking_ms",), ("duration_speaking",))),
+                    "listen": int(_first_ms(d, ("duration_listening_ms",),
+                                            ("duration_listening",))),
                 })
 
     years = {}
@@ -399,3 +400,376 @@ def parse_activity(pkg_path, localize, progress=None):
         "range": [tmin.strftime(fmt), tmax.strftime(fmt)] if tmin else [],
         "years": years,
     }
+
+
+# ─── PER-YEAR RECAP ────────────────────────────────────────────────────
+
+from collections import Counter, defaultdict  # noqa: E402  (kept near its users)
+from datetime import date  # noqa: E402
+
+_MENTION_ID_RE = re.compile(r'<@!?(\d+)>')
+_PRUNE_AT = 300_000
+
+
+def _preview(text, n=140):
+    t = " ".join((text or "").split())
+    return t if len(t) <= n else t[: n - 1].rstrip() + "…"
+
+
+def _id_int(mid):
+    return int(mid) if mid and str(mid).isdigit() else 0
+
+
+def _sample_score(text):
+    """How good a message is as an 'on this day' sample: prefer real sentences."""
+    bare = _strip_tokens(text).strip()
+    n = len(bare)
+    if n < 4:
+        return 1
+    return n if n <= 160 else 120
+
+
+class RecapAccumulator:
+    """Collects per-year, per-day and per-channel numbers while messages load.
+
+    Feed it every message once (local timestamps) via add(); it never keeps
+    message bodies except short previews for samples, so memory stays small.
+    """
+
+    def __init__(self):
+        self.ch_month = Counter()               # (channel id, 'YYYY-MM') → n
+        self.day_ch = defaultdict(Counter)      # 'YYYY-MM-DD' → Counter(channel id)
+        self.years = {}
+        self.otd = {}                           # ('MM-DD', 'YYYY') → [n, score, sample]
+        self._wd = {}
+
+    def _year(self, y):
+        yr = self.years.get(y)
+        if yr is None:
+            yr = self.years[y] = {
+                "msgs": 0, "text_msgs": 0, "chars": 0, "words": 0,
+                "hours": [0] * 24, "weekdays": [0] * 7, "monthly": [0] * 12,
+                "word_freq": Counter(), "emoji": Counter(), "domains": Counter(),
+                "mentions": Counter(), "laughs": 0, "questions": 0, "caps": 0,
+                "links": 0, "attachments": 0, "longest": None, "first": None,
+            }
+        return yr
+
+    def add(self, ts, c, a, ch_id, msg_id="", tokens=None, emoji=None, words=None):
+        if not ts or len(ts) < 13:
+            return
+        y, day = ts[:4], ts[:10]
+        self.ch_month[(ch_id, ts[:7])] += 1
+        self.day_ch[day][ch_id] += 1
+        yr = self._year(y)
+        yr["msgs"] += 1
+        try:
+            yr["hours"][int(ts[11:13])] += 1
+            yr["monthly"][int(ts[5:7]) - 1] += 1
+        except (ValueError, IndexError):
+            pass
+        wd = self._wd.get(day)
+        if wd is None:
+            try:
+                wd = date(int(y), int(ts[5:7]), int(ts[8:10])).weekday()
+            except ValueError:
+                wd = -1
+            self._wd[day] = wd
+        if wd >= 0:
+            yr["weekdays"][wd] += 1
+        if a:
+            yr["attachments"] += len(a.split())
+        key = (ts, _id_int(msg_id))
+        first = yr["first"]
+        if first is None or key < (first["ts"], _id_int(first["id"])):
+            yr["first"] = {"ts": ts, "id": msg_id, "ch": ch_id, "preview": _preview(c or a, 160)}
+        if c:
+            yr["text_msgs"] += 1
+            yr["chars"] += len(c)
+            yr["words"] += words if words is not None else word_count(c)
+            yr["word_freq"].update(tokens if tokens is not None else tokenize(c))
+            yr["emoji"].update(emoji if emoji is not None else find_emoji(c))
+            if is_laugh(c):
+                yr["laughs"] += 1
+            if is_question(c):
+                yr["questions"] += 1
+            if is_caps(c):
+                yr["caps"] += 1
+            if "http" in c:
+                doms = link_domains(c)
+                yr["links"] += len(doms)
+                yr["domains"].update(doms)
+            if "<@" in c:
+                yr["mentions"].update(_MENTION_ID_RE.findall(c))
+            lg = yr["longest"]
+            if lg is None or len(c) > lg["len"]:
+                yr["longest"] = {"len": len(c), "preview": _preview(c, 280), "ch": ch_id,
+                                 "ts": ts, "id": msg_id}
+            if len(yr["word_freq"]) > _PRUNE_AT:
+                yr["word_freq"] = Counter({w: n for w, n in yr["word_freq"].items() if n > 1})
+        o = self.otd.get((ts[5:10], y))
+        if o is None:
+            o = self.otd[(ts[5:10], y)] = [0, -1, None]
+        o[0] += 1
+        if c:
+            score = _sample_score(c)
+            if score > o[1]:
+                o[1], o[2] = score, (_preview(c, 120), ch_id, ts, msg_id)
+
+    def day_counts(self):
+        return {d: sum(cnt.values()) for d, cnt in self.day_ch.items()}
+
+    def heatmap(self):
+        """{day: [n, [[channel id, n], …top 3]]} for every active day."""
+        return {d: [sum(cnt.values()), [[c, n] for c, n in cnt.most_common(3)]]
+                for d, cnt in sorted(self.day_ch.items())}
+
+    def on_this_day(self):
+        """{'MM-DD': [[year, n, preview, channel id, ts, msg id], …]} newest year first."""
+        out = {}
+        for (mmdd, y), (n, _, sample) in self.otd.items():
+            prev, ch, ts, mid = sample or ("", "", "", "")
+            out.setdefault(mmdd, []).append([int(y), n, prev, ch, ts, mid])
+        for rows in out.values():
+            rows.sort(key=lambda r: -r[0])
+        return out
+
+    def channel_monthly(self, ch_id, year):
+        return [self.ch_month.get((ch_id, f"{year}-{m:02d}"), 0) for m in range(1, 13)]
+
+
+def streaks_and_peaks(day_counts, year):
+    """Longest run of consecutive active days inside `year`, the busiest day,
+    and how many days had any messages."""
+    days = sorted(d for d in day_counts if d.startswith(str(year)) and day_counts[d] > 0)
+    best = {"len": 0, "start": "", "end": ""}
+    cur, start, prev = 0, None, None
+    for d in days:
+        o = date.fromisoformat(d).toordinal()
+        if prev is not None and o == prev + 1:
+            cur += 1
+        else:
+            cur, start = 1, d
+        if cur > best["len"]:
+            best = {"len": cur, "start": start, "end": d}
+        prev = o
+    busiest = min(days, key=lambda d: (-day_counts[d], d)) if days else None
+    return {"streak": best, "busiest": [busiest, day_counts[busiest]] if busiest else None,
+            "active_days": len(days)}
+
+
+MILESTONE_STEPS = (1, 1000, 10000, 50000, 100000, 250000, 500000, 1000000)
+
+
+def find_milestones(day_counts, all_msgs, thresholds=MILESTONE_STEPS):
+    """The 1st, 1,000th, 10,000th … message ever sent (across all channels).
+
+    Day totals locate the day each milestone falls on; then only messages from
+    those few days are collected and ordered by (time, id)."""
+    total = sum(day_counts.values())
+    steps = sorted(t for t in thresholds if t <= total)
+    targets, cum, i = {}, 0, 0
+    for d in sorted(day_counts):
+        n = day_counts[d]
+        while i < len(steps) and cum + n >= steps[i]:
+            targets.setdefault(d, []).append((steps[i], steps[i] - cum))
+            i += 1
+        cum += n
+    if not targets:
+        return []
+    bucket = defaultdict(list)
+    for ch, msgs in all_msgs.items():
+        for m in msgs:
+            d = m.get("ts", "")[:10]
+            if d in targets:
+                bucket[d].append((m["ts"], _id_int(m.get("id")), ch, m))
+    out = []
+    for d, wanted in targets.items():
+        ordered = sorted(bucket[d], key=lambda x: (x[0], x[1]))
+        for n, k in wanted:
+            if 0 < k <= len(ordered):
+                ts, _, ch, m = ordered[k - 1]
+                out.append({"n": n, "ts": ts, "ch": ch, "id": m.get("id", ""),
+                            "preview": _preview(m.get("c") or m.get("a") or "", 140)})
+    out.sort(key=lambda x: x["n"])
+    return out
+
+
+_DISCRIM_RE = re.compile(r"#\d+$")
+
+
+def _is_blocked(ch, blocked, self_id=""):
+    """True for a one-to-one DM with someone you blocked (or with yourself)."""
+    peer = ch.get("peer") or ""
+    clean = _DISCRIM_RE.sub("", ch.get("name", "")).strip().lower()
+    return bool((peer and (peer == str(self_id) or peer in blocked)) or clean in blocked)
+
+
+def rank_people(year, recap, act_year, channels, blocked=(), self_id="", user_map=None,
+                weight=1.0, limit=10):
+    """Who you interacted with most in `year`: your DM messages plus DM call
+    minutes (× weight). Blocked users and yourself are left out. Group chats
+    are ranked separately. Returns (people, groups)."""
+    user_map = user_map or {}
+    y = str(year)
+    calls = (act_year or {}).get("dm_calls", {})
+    people, groups = [], []
+    for ch in channels:
+        if ch.get("type") != "DM":
+            continue
+        n = sum(recap.channel_monthly(ch["id"], y))
+        call = calls.get(ch["id"], {})
+        cms = call.get("ms", 0)
+        if not n and not cms:
+            continue
+        score = round(n + cms / 60000 * weight, 2)
+        if ch.get("group"):
+            groups.append({"ch": ch["id"], "name": ch["name"], "msgs": n, "call_ms": cms,
+                           "calls": call.get("n", 0), "members": len(ch.get("members") or []) + 1,
+                           "score": score})
+            continue
+        if _is_blocked(ch, blocked, self_id):
+            continue
+        peer = ch.get("peer") or ""
+        clean = _DISCRIM_RE.sub("", ch.get("name", "")).strip()
+        people.append({"ch": ch["id"], "id": peer, "name": user_map.get(peer) or clean or "?",
+                       "msgs": n, "call_ms": cms, "calls": call.get("n", 0), "score": score,
+                       "since": (ch.get("first_ts") or "")[:10]})
+    key = lambda p: (-p["score"], -p["msgs"], p["name"].lower(), p["ch"])  # noqa: E731
+    people.sort(key=key)
+    groups.sort(key=key)
+    return people[:limit], groups[:3]
+
+
+def _year_span(year, data_start, data_end):
+    start = max(f"{year}-01-01", data_start or f"{year}-01-01")
+    end = min(f"{year}-12-31", data_end or f"{year}-12-31")
+    return start, end
+
+
+def build_checkpoint(recap, activity, channels, *, servers_idx=None, server_channels=None,
+                     user_map=None, blocked=(), self_id="", games=(), data_start="",
+                     data_end=""):
+    """Everything the Checkpoint slides need, per year, as plain JSON."""
+    servers_idx = {str(k): v for k, v in (servers_idx or {}).items()}
+    user_map = user_map or {}
+    act_years = (activity or {}).get("years", {})
+    by_id = {c["id"]: c for c in channels}
+    day_counts = recap.day_counts()
+    years = sorted(set(recap.years) | {y for y, v in act_years.items() if v.get("sessions")})
+    ch_names = {}
+    for gid, chs in (server_channels or {}).items():
+        for c in chs if isinstance(chs, list) else []:
+            if isinstance(c, dict) and c.get("id"):
+                ch_names[str(c["id"])] = c.get("name", "")
+    for c in channels:
+        ch_names.setdefault(c["id"], c["name"])
+
+    data = {}
+    for y in years:
+        yr = recap.years.get(y) or recap._year(y)
+        act = act_years.get(y, {})
+        start, end = _year_span(y, data_start, data_end)
+        peaks = streaks_and_peaks(day_counts, y)
+        people, groups = rank_people(y, recap, act, channels, blocked, self_id, user_map)
+
+        # servers: messages per guild + voice time per guild
+        srv = {}
+        for c in channels:
+            if c.get("type") != "SERVER" or not (c.get("gid") or c.get("server")):
+                continue
+            n = sum(recap.channel_monthly(c["id"], y))
+            if not n:
+                continue
+            key = c.get("gid") or "name:" + c["server"]
+            s = srv.setdefault(key, {"gid": c.get("gid", ""), "name": c["server"], "msgs": 0,
+                                     "voice_ms": 0, "chs": []})
+            s["msgs"] += n
+            s["chs"].append(c["id"])
+        for gid, ms in act.get("by_guild", {}).items():
+            s = srv.setdefault(gid, {"gid": gid, "name": servers_idx.get(gid, ""), "msgs": 0,
+                                     "voice_ms": 0, "chs": []})
+            s["voice_ms"] += ms
+            s["name"] = s["name"] or servers_idx.get(gid, "") or "Server"
+        top_servers = sorted(srv.values(), key=lambda s: (-(s["msgs"] + s["voice_ms"] / 60000),
+                                                         s["name"]))[:5]
+        spark = {}
+        for s in top_servers:
+            months = [0] * 12
+            for cid in s.pop("chs"):
+                for i, v in enumerate(recap.channel_monthly(cid, y)):
+                    months[i] += v
+            spark["g:" + (s["gid"] or s["name"])] = months
+        top_channels = sorted(
+            ({"ch": c["id"], "name": c["name"], "server": c["server"], "gid": c.get("gid", ""),
+              "msgs": sum(recap.channel_monthly(c["id"], y))}
+             for c in channels if c.get("type") == "SERVER"),
+            key=lambda c: (-c["msgs"], c["name"]))
+        top_channels = [c for c in top_channels if c["msgs"]][:5]
+        for item in people + groups + top_channels:
+            spark[item["ch"]] = recap.channel_monthly(item["ch"], y)
+
+        hangout = None
+        if act.get("by_channel"):
+            cid, v = max(act["by_channel"].items(), key=lambda kv: (kv[1]["ms"], kv[0]))
+            hangout = {"cid": cid, "gid": v["gid"], "server": servers_idx.get(v["gid"], ""),
+                       "name": ch_names.get(cid, ""), "ms": v["ms"], "n": v["n"]}
+
+        voice = None
+        if act.get("sessions"):
+            lg = act.get("longest") or {}
+            where = ""
+            if lg.get("dm"):
+                ch = by_id.get(lg.get("channel_id"))
+                if ch and not _is_blocked(ch, blocked, self_id):
+                    where = (user_map.get(ch.get("peer") or "")
+                             or _DISCRIM_RE.sub("", ch["name"]).strip())
+            elif lg.get("guild_id"):
+                where = servers_idx.get(lg["guild_id"], "")
+            dm_ms = sum(v["ms"] for v in act.get("dm_calls", {}).values())
+            voice = {"ms": act["voice_ms"], "sessions": act["sessions"],
+                     "speaking_ms": act.get("speaking_ms", 0),
+                     "listening_ms": act.get("listening_ms", 0),
+                     "stream_ms": act.get("stream_ms", 0), "streams": act.get("streams", 0),
+                     "dm_ms": dm_ms, "server_ms": act["voice_ms"] - dm_ms,
+                     "monthly_ms": act.get("monthly_voice_ms", [0] * 12),
+                     "longest": {"ms": lg.get("ms", 0), "ts": lg.get("ts", ""),
+                                 "where": where, "dm": bool(lg.get("dm"))}}
+
+        prev = None
+        py = str(int(y) - 1)
+        if py in recap.years:
+            p_start, _ = _year_span(py, data_start, data_end)
+            if p_start <= f"{py}-{start[5:]}":
+                n_prev = sum(n for d, n in day_counts.items()
+                             if d[:4] == py and start[5:] <= d[5:] <= end[5:])
+                if n_prev >= 30:
+                    prev = {"year": py, "msgs": n_prev}
+
+        played = []
+        for g in games or ():
+            last = (g.get("last_played") or "")[:4]
+            first = (g.get("first_played") or "")[:4] or last
+            if first and last and first <= y <= last:
+                played.append(g)
+        played.sort(key=lambda g: (-g.get("hours", 0), g.get("name", "")))
+
+        mentions = [[uid, user_map.get(uid, ""), n] for uid, n in yr["mentions"].most_common(5)
+                    if uid != str(self_id)][:3]
+        data[y] = {
+            "year": y, "range": [start, end], "partial": end < f"{y}-12-31",
+            "msgs": yr["msgs"], "text_msgs": yr["text_msgs"], "words": yr["words"],
+            "chars": yr["chars"], "attachments": yr["attachments"],
+            "active_days": peaks["active_days"], "busiest": peaks["busiest"],
+            "streak": peaks["streak"], "hours": yr["hours"], "weekdays": yr["weekdays"],
+            "monthly": yr["monthly"],
+            "emoji": yr["emoji"].most_common(10), "words_top": yr["word_freq"].most_common(30),
+            "laughs": yr["laughs"], "questions": yr["questions"], "caps": yr["caps"],
+            "links": yr["links"], "domains": yr["domains"].most_common(5),
+            "mentions": mentions, "longest": yr["longest"], "first": yr["first"],
+            "people": people, "groups": groups, "top_servers": top_servers,
+            "top_channels": top_channels, "hangout": hangout, "voice": voice,
+            "events": act.get("events", {}), "prev": prev, "games": played[:5],
+            "spark": spark,
+        }
+    return {"years": years, "data": data}

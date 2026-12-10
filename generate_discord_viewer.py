@@ -692,10 +692,13 @@ def load_messages(channel_index, *, localize=None, user_map=None, self_id="", re
                     pass
                 if st_first_ts is None or ts < st_first_ts: st_first_ts = ts
                 if st_last_ts  is None or ts > st_last_ts:  st_last_ts  = ts
+            em = toks = None
+            wc = 0
             if c:
-                st_emoji_freq.update(cd.find_emoji(c))
-                st_word_freq.update(cd.tokenize(c))
-                st_total_words += cd.word_count(c)
+                em, toks, wc = cd.find_emoji(c), cd.tokenize(c), cd.word_count(c)
+                st_emoji_freq.update(em)
+                st_word_freq.update(toks)
+                st_total_words += wc
             if a:
                 for url in a.split():
                     ext = url.split("?")[0].rsplit(".", 1)[-1].lower() if "." in url else ""
@@ -707,7 +710,7 @@ def load_messages(channel_index, *, localize=None, user_map=None, self_id="", re
                     else:
                         st_att_files += 1
             if recap is not None and ts:
-                recap.add(ts, c, a, ch_id, msg_id)
+                recap.add(ts, c, a, ch_id, msg_id, tokens=toks, emoji=em, words=wc)
 
         if not messages: continue
         # Oldest first (the chat renders the array tail at the bottom). Snowflake
@@ -957,6 +960,12 @@ def generate_html(user, servers_idx, channels, all_msgs, stats, activity, avatar
         "AD_TRAITS":       extra.get("ad_traits", {}),
         "SUPPORT_TICKETS": extra.get("support_tickets", {}),
         "DEV_APPS":        extra.get("dev_apps", []),
+        "CHECKPOINT":      extra.get("checkpoint", {"years": [], "data": {}}),
+        "HEATMAP":         extra.get("heatmap", {}),
+        "ON_THIS_DAY":     extra.get("on_this_day", {}),
+        "MILESTONES":      extra.get("milestones", []),
+        "PEOPLE":          extra.get("people", {}),
+        "GEN_TZ":          extra.get("gen_tz", ""),
     }
 
     def jd(v):
@@ -3882,6 +3891,12 @@ const HARVEST_HISTORY = {jd(JS["HARVEST_HISTORY"])};
 const AD_TRAITS       = {jd(JS["AD_TRAITS"])};
 const SUPPORT_TICKETS = {jd(JS["SUPPORT_TICKETS"])};
 const DEV_APPS        = {jd(JS["DEV_APPS"])};
+const CHECKPOINT      = {jd(JS["CHECKPOINT"])};
+const HEATMAP         = {jd(JS["HEATMAP"])};
+const ON_THIS_DAY     = {jd(JS["ON_THIS_DAY"])};
+const MILESTONES      = {jd(JS["MILESTONES"])};
+const PEOPLE          = {jd(JS["PEOPLE"])};
+const GEN_TZ          = {jd(JS["GEN_TZ"])};
 let PER_PAGE  = 250;
 
 // ── SVG ICONS ──────────────────────────────────────────────
@@ -6962,6 +6977,36 @@ def blocked_user_ids(raw_user):
     return out
 
 
+def blocked_usernames(raw_user):
+    """Lower-case usernames of blocked users (for DMs without channel.json)."""
+    out = set()
+    for r in raw_user.get("relationships", []):
+        if r.get("type") in (2, "2", "BLOCKED"):
+            uname = ((r.get("user") or {}).get("username") or "").strip().lower()
+            if uname:
+                out.add(uname)
+    return out
+
+
+def people_meta(raw_user, blocked=()):
+    """id → {name, username, avatar URL} for people in your relationships
+    (blocked users left out). Avatars are Discord CDN links: online only."""
+    out = {}
+    for r in raw_user.get("relationships", []):
+        u = r.get("user") or {}
+        uid = str(u.get("id") or r.get("id") or "")
+        if not uid or uid in blocked:
+            continue
+        av = u.get("avatar") or ""
+        url = ""
+        if av:
+            ext = "gif" if av.startswith("a_") else "png"
+            url = f"https://cdn.discordapp.com/avatars/{uid}/{av}.{ext}?size=128"
+        out[uid] = {"name": u.get("global_name") or u.get("username") or "",
+                    "username": u.get("username") or "", "avatar": url}
+    return out
+
+
 # ─── CORE GENERATION ─────────────────────────────────────────
 def run_generation(package_path_str, output_path_str=None, *, offline=False):
     """Run the full generation pipeline.  Called by both CLI and GUI modes.
@@ -7037,8 +7082,11 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
               f"({vh:,.1f} h) | {act['duplicates']:,} duplicates removed")
     with open(PACKAGE_PATH / "Messages" / "index.json", encoding="utf-8") as f:
         idx = json.load(f)
+    recap = cd.RecapAccumulator()
     channels, all_msgs, total, stats_accum = load_messages(
-        idx, localize=localize, user_map=user_map, self_id=user["id"])
+        idx, localize=localize, user_map=user_map, self_id=user["id"], recap=recap)
+    print("  Milestones…")
+    milestones = cd.find_milestones(recap.day_counts(), all_msgs)
     av = None
     av_static = None  # non-animated version for msg-av
 
@@ -7112,7 +7160,23 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
           f"Webhooks: {len(server_webhooks)} | Harvest: {len(harvest_history)} | "
           f"Dev apps: {len(dev_apps)}")
 
+    print("  Checkpoint: building yearly recap…")
+    blocked = blocked_user_ids(raw_user) | blocked_usernames(raw_user)
+    data_end = max(stats["last_ts"] or "", (act["range"] or ["", ""])[1])[:10]
+    checkpoint = cd.build_checkpoint(
+        recap, act, channels, servers_idx=servers, server_channels=server_channels,
+        user_map=user_map, blocked=blocked, self_id=user["id"], games=[],
+        data_start=(stats["first_ts"] or "")[:10], data_end=data_end)
+    print(f"  Checkpoint: {len(checkpoint['years'])} years "
+          f"({', '.join(checkpoint['years'])}) | milestones: {len(milestones)}")
+
     extra = {
+        "checkpoint":      checkpoint,
+        "heatmap":         recap.heatmap(),
+        "on_this_day":     recap.on_this_day(),
+        "milestones":      milestones,
+        "people":          people_meta(raw_user, blocked),
+        "gen_tz":          cd.tz_label(),
         "connections":     connections,
         "friends":         friends_data,
         "notes":           notes,
