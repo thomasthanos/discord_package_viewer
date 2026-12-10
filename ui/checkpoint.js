@@ -235,7 +235,7 @@
   }
   function emo(e) {
     const m = /^<(a?):(\w+):(\d+)>$/.exec(e || '');
-    if (m) return `<img class="cp-emoji-img" src="https://cdn.discordapp.com/emojis/${m[3]}.${m[1] ? 'gif' : 'webp'}?size=64&quality=lossless" alt=":${E(m[2])}:" title=":${E(m[2])}:" loading="lazy" onerror="this.outerHTML='<span class=&quot;cp-emoji-alt&quot;>'+this.alt+'</span>'">`;
+    if (m) return `<img class="cp-emoji-img" src="https://cdn.discordapp.com/emojis/${m[3]}.${m[1] ? 'gif' : 'webp'}?size=64&quality=lossless" alt=":${E(m[2])}:" title=":${E(m[2])}:" loading="lazy" onerror="const s=document.createElement('span');s.className='cp-emoji-alt';s.textContent=this.alt;this.replaceWith(s)">`;
     return E(e);
   }
   const gameName = g => g.name || tx('game_unknown', { id: String(g.app_id).slice(-4) });
