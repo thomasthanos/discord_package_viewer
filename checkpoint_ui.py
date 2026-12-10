@@ -62,7 +62,7 @@ OVERLAY_HTML = """<!-- ── CHECKPOINT OVERLAY ──────────�
   <div class="cp-backdrop"></div>
   <canvas class="cp-fx" id="cp-fx" aria-hidden="true"></canvas>
   <button class="cp-nav cp-prev" id="cp-prev" type="button"></button>
-  <div class="cp-frame" id="cp-frame">
+  <div class="cp-frame" id="cp-frame" tabindex="-1">
     <div class="cp-top">
       <div class="cp-progress" id="cp-progress"></div>
       <div class="cp-bar">

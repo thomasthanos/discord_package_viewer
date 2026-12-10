@@ -4175,8 +4175,14 @@ function buildEmojiRow() {{
   STATS.emoji.forEach(([em, cnt]) => {{
     const d = document.createElement('div');
     d.className = 'emoji-item';
-    d.title = `${{em}} — ${{cnt.toLocaleString('el-GR')}} φορές`;
-    d.innerHTML = `<div class="emoji-glyph">${{em}}</div><div class="emoji-cnt">${{fmt(cnt)}}</div>`;
+    // Custom server emoji arrive as <:name:id> / <a:name:id> → render the CDN image
+    const ce = /^<(a?):(\\w+):(\\d+)>$/.exec(em);
+    const label = ce ? ':' + ce[2] + ':' : em;
+    d.title = `${{label}} — ${{cnt.toLocaleString(LANG==='el'?'el-GR':'en-GB')}} ${{LANG==='el'?'φορές':'times'}}`;
+    const glyph = ce
+      ? `<img class="custom-emoji" style="width:28px;height:28px" src="https://cdn.discordapp.com/emojis/${{ce[3]}}.${{ce[1]?'gif':'webp'}}?size=64&quality=lossless" alt="${{esc(label)}}" loading="lazy" onerror="this.replaceWith(document.createTextNode(this.alt))">`
+      : esc(em);
+    d.innerHTML = `<div class="emoji-glyph">${{glyph}}</div><div class="emoji-cnt">${{fmt(cnt)}}</div>`;
     el.appendChild(d);
   }});
 }}
@@ -5746,7 +5752,7 @@ function closeLB() {{
   img.style.display = '';
   vid.style.display = 'none';
 }}
-document.addEventListener('keydown', e => {{ if(e.key==='Escape') {{ closeLB(); closeCtxMenu(); }} }});
+document.addEventListener('keydown', e => {{ if(e.key==='Escape') {{ closeLB(); closeCtxMenu(); closeSettings(); }} }});
 
 // ── CONTEXT MENU ────────────────────────────────────────────
 let _ctxTarget = null;
