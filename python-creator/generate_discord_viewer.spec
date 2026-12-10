@@ -14,6 +14,7 @@ a = Analysis(
     ],
     datas=[
         (os.path.join(ROOT, 'vendor', 'chart.umd.min.js'), 'vendor'),
+        (os.path.join(ROOT, 'ui'), 'ui'),
     ],
     hiddenimports=['checkpoint_data', 'checkpoint_ui'],
     hookspath=[],
