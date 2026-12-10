@@ -5673,7 +5673,7 @@ function closeMsgSearch() {{
   const inp = document.getElementById('msg-srch');
   if (inp) inp.value = '';
   document.querySelectorAll('#msgs mark.hl').forEach(el => {{
-    el.outerHTML = el.textContent;
+    el.replaceWith(document.createTextNode(el.textContent));   // keep it plain text
   }});
   _srchMatches = [];
   _srchIdx = -1;
@@ -5689,7 +5689,7 @@ function _runMsgSearch() {{
   _srchIdx = -1;
   // Clear old highlights
   document.querySelectorAll('#msgs mark.hl').forEach(el => {{
-    el.outerHTML = el.textContent;
+    el.replaceWith(document.createTextNode(el.textContent));   // keep it plain text
   }});
   if (!q) {{ updateSrchCount(); return; }}
   // Find and highlight
