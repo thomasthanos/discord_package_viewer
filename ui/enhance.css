@@ -19,6 +19,13 @@
 }
 .uix-tip.below::after { bottom: auto; top: -5px; transform: rotate(225deg); }
 
+.uix-tip.right { transform: translateX(-4px) scale(.97); }
+.uix-tip.right.on { transform: none; }
+.uix-tip.right::after { left: -5px; bottom: auto; top: 50%; margin: -5px 0 0; transform: rotate(135deg); }
+/* the old CSS rail tooltip was clipped by .rail-icon{overflow:hidden}; the JS one replaces it */
+.rail-icon[data-tip]::after { display: none !important; }
+.emoji-alt { font-size: 13px; font-weight: 700; color: var(--text2, #c8cbe0); }
+
 /* ── context menu: title, shortcut hints, keyboard focus, open animation ── */
 #ctx-menu { max-width: 320px; }
 #ctx-menu.open { animation: uixMenuIn .14s cubic-bezier(.2, .9, .3, 1.2) both; }

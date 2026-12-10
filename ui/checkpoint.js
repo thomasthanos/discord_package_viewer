@@ -235,7 +235,7 @@
   }
   function emo(e) {
     const m = /^<(a?):(\w+):(\d+)>$/.exec(e || '');
-    if (m) return `<img class="cp-emoji-img" src="https://cdn.discordapp.com/emojis/${m[3]}.${m[1] ? 'gif' : 'webp'}?size=64&quality=lossless" alt=":${E(m[2])}:" title=":${E(m[2])}:" loading="lazy" onerror="this.replaceWith(document.createTextNode(this.alt))">`;
+    if (m) return `<img class="cp-emoji-img" src="https://cdn.discordapp.com/emojis/${m[3]}.${m[1] ? 'gif' : 'webp'}?size=64&quality=lossless" alt=":${E(m[2])}:" title=":${E(m[2])}:" loading="lazy" onerror="this.outerHTML='<span class=&quot;cp-emoji-alt&quot;>'+this.alt+'</span>'">`;
     return E(e);
   }
   const gameName = g => g.name || tx('game_unknown', { id: String(g.app_id).slice(-4) });
@@ -396,8 +396,11 @@
     p.style.left = '0px'; p.style.top = '0px';
     const a = anchor.getBoundingClientRect(), r = p.getBoundingClientRect();
     const vw = window.innerWidth, vh = window.innerHeight, m = 12;
+    const fr = S.open && anchor.closest('#cp-frame') ? $('#cp-frame').getBoundingClientRect() : null;
     let left = a.right + 12, top = a.top + a.height / 2 - r.height / 2, ox = 'left';
-    if (left + r.width > vw - m) { left = a.left - r.width - 12; ox = 'right'; }
+    if (fr && fr.right + 16 + r.width <= vw - m) left = fr.right + 16;            // beside the card
+    else if (fr && fr.left - 16 - r.width >= m) { left = fr.left - 16 - r.width; ox = 'right'; }
+    else if (left + r.width > vw - m) { left = a.left - r.width - 12; ox = 'right'; }
     if (left < m) {                                   // no room beside: go below/above
       left = Math.min(Math.max(m, a.left + a.width / 2 - r.width / 2), vw - r.width - m); ox = 'center';
       top = a.bottom + 10;
@@ -623,7 +626,7 @@
     const app = $('#app'); if (app) app.inert = true;
     S.open = true; S.hold = false; S.popPause = false; S.hidden = document.hidden;
     try { localStorage.setItem('cp-seen', '1'); } catch (e) { /* ignore */ }
-    const nb = $('#rail-cp .cp-new'); if (nb) nb.remove();
+    const nb = $('#rail-cp-wrap .cp-new'); if (nb) nb.remove();
     labelControls(); setPaused(false);
     S.year = year || defaultYear();
     fillYearSelect(); setYear(S.year);
@@ -1021,8 +1024,8 @@
     w.className = 'rail-wrap'; w.id = 'rail-cp-wrap';
     let seen = false;
     try { seen = localStorage.getItem('cp-seen') === '1'; } catch (e) { /* ignore */ }
-    w.innerHTML = '<div class="rail-pill"></div><div class="rail-icon" id="rail-cp" data-tip="Checkpoint" tabindex="0" role="button" aria-label="Checkpoint">🏁' +
-      (seen ? '' : '<span class="cp-new">NEW</span>') + '</div>';
+    w.innerHTML = '<div class="rail-pill"></div><div class="rail-icon" id="rail-cp" data-tip="Checkpoint" tabindex="0" role="button" aria-label="Checkpoint">🏁</div>' +
+      (seen ? '' : '<span class="cp-new">NEW</span>');
     home.after(w);
     const ic = $('#rail-cp');
     ic.addEventListener('click', () => open());

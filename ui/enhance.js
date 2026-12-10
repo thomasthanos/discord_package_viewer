@@ -53,8 +53,15 @@
   }
   function showTip(el, text) {
     if (!el.isConnected) return;
-    tip.textContent = text; tip.hidden = false; tip.classList.remove('on', 'below');
+    tip.textContent = text; tip.hidden = false; tip.classList.remove('on', 'below', 'right');
     const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    if (el.closest('#rail')) {                       // rail icons: tooltip to the right
+      tip.style.left = (r.right + 12) + 'px';
+      tip.style.top = Math.max(8, r.top + r.height / 2 - t.height / 2) + 'px';
+      tip.classList.add('right');
+      requestAnimationFrame(() => tip.classList.add('on'));
+      return;
+    }
     let x = r.left + r.width / 2 - t.width / 2;
     x = Math.max(8, Math.min(window.innerWidth - t.width - 8, x));
     let y = r.top - t.height - 10, below = false;
@@ -65,11 +72,12 @@
     requestAnimationFrame(() => tip.classList.add('on'));
   }
   document.addEventListener('mouseover', e => {
-    const el = e.target.closest && e.target.closest('[title], [data-uix-tip]');
+    const el = e.target.closest && e.target.closest('[title], [data-uix-tip], #rail .rail-icon[data-tip]');
     if (el === tipFor) return;
     hideTip();
     if (!el || el.closest('#cp-hm')) return;          // the heatmap has its own live tooltip
-    const text = claim(el);
+    const text = el.matches('#rail .rail-icon[data-tip]') && !el.hasAttribute('title') && !el.dataset.uixTip
+      ? el.dataset.tip : claim(el);
     if (!text) return;
     tipFor = el;
     tipTimer = setTimeout(() => showTip(el, text), 260);

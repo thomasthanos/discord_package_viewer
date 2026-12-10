@@ -4191,7 +4191,7 @@ function buildEmojiRow() {{
     const label = ce ? ':' + ce[2] + ':' : em;
     d.title = `${{label}} — ${{cnt.toLocaleString(LANG==='el'?'el-GR':'en-GB')}} ${{LANG==='el'?'φορές':'times'}}`;
     const glyph = ce
-      ? `<img class="custom-emoji" style="width:28px;height:28px" src="https://cdn.discordapp.com/emojis/${{ce[3]}}.${{ce[1]?'gif':'webp'}}?size=64&quality=lossless" alt="${{esc(label)}}" loading="lazy" onerror="this.replaceWith(document.createTextNode(this.alt))">`
+      ? `<img class="custom-emoji" style="width:28px;height:28px" src="https://cdn.discordapp.com/emojis/${{ce[3]}}.${{ce[1]?'gif':'webp'}}?size=64&quality=lossless" alt="${{esc(label)}}" loading="lazy" onerror="this.outerHTML='<span class=&quot;emoji-alt&quot;>'+this.alt+'</span>'">`
       : esc(em);
     d.innerHTML = `<div class="emoji-glyph">${{glyph}}</div><div class="emoji-cnt">${{fmt(cnt)}}</div>`;
     el.appendChild(d);

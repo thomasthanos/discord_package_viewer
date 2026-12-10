@@ -10,8 +10,9 @@
   background: linear-gradient(135deg, #5865f2 0%, #b245e8 55%, #eb459e 100%);
   --srv-color: #b245e8; --srv-glow: rgba(178, 69, 232, .55);
 }
-#rail-cp .cp-new {
-  position: absolute; bottom: -3px; right: -7px; padding: 3px 5px; border-radius: 6px;
+#rail-cp-wrap { position: relative; }
+#rail-cp-wrap .cp-new {
+  position: absolute; z-index: 3; bottom: -2px; right: 6px; padding: 3px 5px; border-radius: 6px;
   background: #ed4245; color: #fff; font: 800 9px/1 var(--mono); letter-spacing: .05em;
   box-shadow: 0 0 0 3px var(--bg1); animation: cpPulse 2.2s ease-in-out infinite;
   pointer-events: none;
@@ -348,6 +349,7 @@
 .cp-chip { padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .15); font-weight: 700; font-size: calc(var(--s, 1) * 13px); animation: cpDropIn .6s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(var(--i) * 55ms + 1300ms); }
 .cp-chip small { opacity: .65; font-weight: 600; margin-left: 4px; font-size: 11px; }
 .cp-emoji-img { width: 1.15em; height: 1.15em; vertical-align: -.2em; object-fit: contain; }
+.cp-emoji-alt { font-size: 13px; font-weight: 700; opacity: .85; }
 
 /* games list */
 .cp-glist { display: flex; flex-direction: column; gap: 10px; text-align: left; }
