@@ -773,3 +773,65 @@ def build_checkpoint(recap, activity, channels, *, servers_idx=None, server_chan
             "spark": spark,
         }
     return {"years": years, "data": data}
+
+
+# ─── GAME NAMES (network, optional) ───────────────────────────────────
+
+_UA = "DiscordArchiveViewer/1.0 (+local data package viewer)"
+
+
+def _http_get(url, timeout=6):
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": _UA, "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def resolve_games(app_ids, fetch=None, workers=4, total_timeout=15.0):
+    """Look up game names and icons for application ids.
+
+    Uses Discord's public endpoint /applications/{id}/rpc (only the ids are
+    sent) and inlines icons as data URIs so the viewer needs no network later.
+    Never raises; ids that fail or time out are simply missing from the result.
+    """
+    import base64
+    import time as _t
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    ids = [str(a) for a in dict.fromkeys(app_ids) if a]
+    if not ids:
+        return {}
+    fetch = fetch or _http_get
+
+    def one(app_id):
+        info = json.loads(fetch(f"https://discord.com/api/v10/applications/{app_id}/rpc"))
+        name = (info.get("name") or "").strip()
+        icon = ""
+        if info.get("icon"):
+            try:
+                raw = fetch(f"https://cdn.discordapp.com/app-icons/{app_id}/{info['icon']}.png?size=64")
+                icon = "data:image/png;base64," + base64.b64encode(raw).decode()
+            except Exception:
+                icon = ""
+        return app_id, {"name": name, "icon": icon}
+
+    out = {}
+    deadline = _t.monotonic() + total_timeout
+    ex = ThreadPoolExecutor(max_workers=workers)
+    try:
+        futs = [ex.submit(one, a) for a in ids]
+        for fut in as_completed(futs, timeout=max(0.1, deadline - _t.monotonic())):
+            try:
+                app_id, info = fut.result(timeout=0)
+            except Exception:
+                continue
+            if info["name"]:
+                out[app_id] = info
+    except Exception:
+        pass                       # overall timeout: keep what we have
+    finally:
+        try:
+            ex.shutdown(wait=False, cancel_futures=True)
+        except TypeError:
+            ex.shutdown(wait=False)
+    return out

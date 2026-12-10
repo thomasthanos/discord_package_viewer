@@ -309,9 +309,12 @@ def load_top_games(user_data):
         dur = g.get("total_duration", 0)
         if dur < 60: continue  # skip < 1 min
         games.append({
-            "app_id":     g["application_id"],
+            "app_id":     str(g["application_id"]),
             "hours":      round(dur / 3600, 1),
             "last_played": (g.get("last_played_at") or "")[:10],
+            "first_played": (g.get("first_played_at") or "")[:10],
+            "name":       "",
+            "icon":       "",
         })
     games.sort(key=lambda x: x["hours"], reverse=True)
     return games[:15]
@@ -336,6 +339,18 @@ def load_notes(user_data):
             for uid, text in user_data.get("notes", {}).items()
             if text and text.strip()]
 
+def mask_ip(ip):
+    """Keep only the network part of an IP so the HTML never holds the full address."""
+    ip = (ip or "").strip()
+    if not ip:
+        return ""
+    if ":" in ip:
+        parts = [p for p in ip.split(":") if p]
+        return ":".join(parts[:2]) + ":…"
+    parts = ip.split(".")
+    return ".".join(parts[:2] + ["x", "x"]) if len(parts) == 4 else "…"
+
+
 def load_sessions(user_data):
     """Extract login sessions"""
     out = []
@@ -347,7 +362,7 @@ def load_sessions(user_data):
             "last_used":(ud.get("approx_last_used_time") or "")[:10],
             "os":       ci.get("os","?"),
             "platform": ci.get("platform","?"),
-            "ip":       ci.get("ip",""),
+            "ip":       mask_ip(ci.get("ip","")),
             "mfa":      ud.get("is_mfa", False),
         })
     out.sort(key=lambda x: x["created"], reverse=True)
@@ -966,6 +981,9 @@ def generate_html(user, servers_idx, channels, all_msgs, stats, activity, avatar
         "MILESTONES":      extra.get("milestones", []),
         "PEOPLE":          extra.get("people", {}),
         "GEN_TZ":          extra.get("gen_tz", ""),
+        "GAMES":           extra.get("games", []),
+        "SESSIONS":        extra.get("sessions", []),
+        "POKER":           extra.get("poker", {}),
     }
 
     def jd(v):
@@ -3897,6 +3915,9 @@ const ON_THIS_DAY     = {jd(JS["ON_THIS_DAY"])};
 const MILESTONES      = {jd(JS["MILESTONES"])};
 const PEOPLE          = {jd(JS["PEOPLE"])};
 const GEN_TZ          = {jd(JS["GEN_TZ"])};
+const GAMES           = {jd(JS["GAMES"])};
+const SESSIONS        = {jd(JS["SESSIONS"])};
+const POKER           = {jd(JS["POKER"])};
 let PER_PAGE  = 250;
 
 // ── SVG ICONS ──────────────────────────────────────────────
@@ -7160,12 +7181,22 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
           f"Webhooks: {len(server_webhooks)} | Harvest: {len(harvest_history)} | "
           f"Dev apps: {len(dev_apps)}")
 
+    games    = load_top_games(raw_user)
+    sessions = load_sessions(raw_user)
+    poker    = load_poker(PACKAGE_PATH)
+    if games and not offline:
+        print(f"  Game names: looking up {len(games)} games on Discord…")
+        found = cd.resolve_games([gm["app_id"] for gm in games])
+        for gm in games:
+            gm.update(found.get(gm["app_id"], {}))
+        print(f"  Game names: {len(found)}/{len(games)} found")
+    print(f"Games: {len(games)} | Sessions: {len(sessions)} | Poker: {'yes' if poker else 'no'}")
     print("  Checkpoint: building yearly recap…")
     blocked = blocked_user_ids(raw_user) | blocked_usernames(raw_user)
     data_end = max(stats["last_ts"] or "", (act["range"] or ["", ""])[1])[:10]
     checkpoint = cd.build_checkpoint(
         recap, act, channels, servers_idx=servers, server_channels=server_channels,
-        user_map=user_map, blocked=blocked, self_id=user["id"], games=[],
+        user_map=user_map, blocked=blocked, self_id=user["id"], games=games,
         data_start=(stats["first_ts"] or "")[:10], data_end=data_end)
     print(f"  Checkpoint: {len(checkpoint['years'])} years "
           f"({', '.join(checkpoint['years'])}) | milestones: {len(milestones)}")
@@ -7177,6 +7208,9 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
         "milestones":      milestones,
         "people":          people_meta(raw_user, blocked),
         "gen_tz":          cd.tz_label(),
+        "games":           games,
+        "sessions":        sessions,
+        "poker":           poker,
         "connections":     connections,
         "friends":         friends_data,
         "notes":           notes,
