@@ -29,6 +29,13 @@ When you request your data from Discord, you receive a ZIP file containing all y
 - **Live search & Filtering** - search through all your messages instantly with keyword highlighting, and quick date range filters
 - **Rich Account info** - view your account creation date, badges (HypeSquad, Active Developer, etc.), device info, Nitro history, linked accounts, and payment history
 - **Fast Navigation** - floating jump-to-top/bottom buttons, instant "Load More" header controls, and a smooth loading progress bar
+- **Checkpoint (yearly recap)** - full-screen, story-style slides for every year, inspired by Discord's own Checkpoint: messages vs the same period last year, busiest day and longest streak, when you're online and your persona, hours in voice, your **Sidekick** and **Squad**, top servers and your voice hangout, favourite emoji and words, games, fun facts, and a shareable card you can save as PNG (with a "hide names" switch)
+- **Activity calendar** - a GitHub-style heatmap per year; click a day to see where you wrote and open that chat filtered to the day
+- **On this day & milestones** - what you wrote on today's date in past years, plus your 1st, 1,000th, 10,000th… message, biggest day and Nitro start, each one click away from the original message
+- **Games, devices & poker** - top games by playtime (with names and icons), login sessions (IP addresses partly hidden) and Discord Poker Night stats
+- **Local time everywhere** - Discord stores times in UTC; the viewer converts them to your time zone, so charts, streaks and the chat show the hours you actually lived
+
+> **About the recap numbers:** the data package only contains *your* messages, so the Sidekick and Squad are ranked by the messages you sent in DMs plus time in DM calls (blocked users are left out). Voice hours come from the package's `Activity` folder, if you requested it; who else was in a server voice channel isn't in the package. Game hours are all-time totals.
 
 <br>
 
@@ -52,12 +59,16 @@ The tool expects the standard English Discord data package structure:
 
 ## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=231" width="24" align="middle"> Privacy
 
-Everything runs locally on your machine. The script never sends any data anywhere. The generated HTML file only makes external requests for:
+Everything runs locally on your machine. Your messages, account info and personal data never leave your computer. The charts library is bundled, so the viewer works without internet; with a connection it can also show:
 - **Google Fonts** - to render the UI fonts
-- **Discord CDN** - to load custom server emoji by ID
+- **Discord CDN** - custom server emoji, server icons and friends' avatars, by ID
 - **Tenor** - thumbnail previews for GIF links (pre-fetched during generation)
 
-Your messages, account info, and personal data never leave your computer.
+During generation the script makes two kinds of lookups: Tenor thumbnails for GIF links, and game names and icons from Discord's public `applications/{id}/rpc` endpoint (only the game ids are sent). Run it with `--offline` to skip both:
+
+```
+python generate_discord_viewer.py path/to/package.zip [output.html] --offline
+```
 
 <br>
 
