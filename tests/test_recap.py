@@ -137,7 +137,13 @@ class GeneratedCheckpointTest(unittest.TestCase):
         self.assertEqual(y26["groups"][0]["name"], "the squad")
 
     def test_previous_year_comparison(self):
-        self.assertIsNotNone(self.cp["data"]["2026"]["prev"])
+        prev = self.cp["data"]["2026"]["prev"]
+        self.assertIsNotNone(prev)
+        self.assertEqual(prev["year"], "2025")
+        # same period of 2025: messages, active days and voice (whole months)
+        self.assertGreaterEqual(prev["msgs"], 30)
+        self.assertTrue(0 < prev["active_days"] <= prev["msgs"])
+        self.assertAlmostEqual(prev["voice_ms"] / 3600000, self.cp["data"]["2025"]["voice"]["ms"] / 3600000)
 
     def test_payload_size(self):
         size = sum(len(m.group(1)) for m in re.finditer(

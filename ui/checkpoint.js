@@ -73,6 +73,9 @@
       f_opens: 'φορές άνοιξες το Discord', f_edits: 'διορθωμένα μηνύματα', f_slash: 'slash εντολές',
       f_mention: 'πιο συχνό mention: {name}', f_longest: 'Το μεγαλύτερο μήνυμά σου, {n} χαρακτήρες',
       f_first: 'Το πρώτο σου μήνυμα για το {y}, {d}',
+      s_cmp_t: 'Σύγκριση', s_cmp_k: 'Σε σχέση με το {y}',
+      cmp_same: 'Και οι δύο χρονιές για την ίδια περίοδο, {d}.', cmp_side_same: 'Ο Sidekick σου δεν άλλαξε',
+      cmp_side_new: 'Νέος Sidekick', cmp_newcrew: 'Νέοι στο Squad', cmp_server: 'Νέο στέκι', cmp_again: 'και φέτος',
       s_sum_t: 'Σύνοψη', s_sum_k: 'Το {y} σε μία κάρτα', share_alt: 'Κάρτα Checkpoint {y}',
       save_png: 'Αποθήκευση PNG', copy_img: 'Αντιγραφή', replay: 'Ξανά', hide_names: 'Απόκρυψη ονομάτων',
       saved: 'Η εικόνα αποθηκεύτηκε', copied: 'Αντιγράφηκε στο πρόχειρο',
@@ -155,6 +158,9 @@
       f_opens: 'times you opened Discord', f_edits: 'edited messages', f_slash: 'slash commands',
       f_mention: 'most mentioned: {name}', f_longest: 'Your longest message, {n} characters',
       f_first: 'Your first message of {y}, {d}',
+      s_cmp_t: 'Year vs year', s_cmp_k: 'Compared with {y}',
+      cmp_same: 'Both years over the same period, {d}.', cmp_side_same: 'Your Sidekick stayed the same',
+      cmp_side_new: 'New Sidekick', cmp_newcrew: 'New in your Squad', cmp_server: 'New home base', cmp_again: 'again',
       s_sum_t: 'Summary', s_sum_k: 'Your {y} in one card', share_alt: 'Checkpoint {y} card',
       save_png: 'Save PNG', copy_img: 'Copy', replay: 'Replay', hide_names: 'Hide names',
       saved: 'Image saved', copied: 'Copied to clipboard', copy_fail: 'Copy failed — try Save instead',
@@ -784,6 +790,27 @@
     if (!r[0] || !r[1]) return '';
     return fmtDay(r[0], { day: 'numeric', month: 'long' }) + ' – ' + fmtDay(r[1]);
   }
+  // Year vs year: the same period last year (from the generator), plus what changed.
+  function versusRows(y) {
+    const pv = y.prev, vb = y.voice ? y.voice.ms : 0;
+    return [[tx('messages'), pv.msgs, y.msgs, 0], [tx('active_days'), pv.active_days || 0, y.active_days || 0, 0],
+      pv.voice_ms || vb ? [tx('in_voice'), (pv.voice_ms || 0) / 3600000, vb / 3600000, 1] : null].filter(Boolean)
+      .map(([l, a, b, dec]) => ({ l, a, b, dec, d: a ? Math.round(((b - a) / a) * 100) : null }));
+  }
+  function versusChanges(y, py, name) {
+    const out = [], a = (py.people || [])[0], b = (y.people || [])[0];
+    if (a && b) out.push(a.id === b.id ? ['🤝', tx('cmp_side_same'), name(b)] : ['🤝', tx('cmp_side_new'), name(a) + '  →  ' + name(b)]);
+    const before = new Set((py.people || []).map(p => p.id));
+    const fresh = (y.people || []).slice(1, 4).filter(p => !before.has(p.id));
+    if (fresh.length) out.push(['🆕', tx('cmp_newcrew'), fresh.map(name).join(', ')]);
+    const sa = (py.top_servers || [])[0], sb = (y.top_servers || [])[0];
+    if (sa && sb && (sa.gid || sa.name) !== (sb.gid || sb.name)) out.push(['🏠', tx('cmp_server'), name(sa) + '  →  ' + name(sb)]);
+    const pa = persona(py), pb = persona(y);
+    out.push(['🎭', tx('your_type'), pa.key === pb.key ? `${pb.e} ${pb.title}, ${tx('cmp_again')}` : `${pa.title}  →  ${pb.e} ${pb.title}`]);
+    return out.slice(0, 4);
+  }
+  const dayMonth = (y) => (y.range && y.range[1]
+    ? fmtDay(y.range[0], { day: 'numeric', month: 'long' }) + ' – ' + fmtDay(y.range[1], { day: 'numeric', month: 'long' }) : '');
   function rangeDays(y) {
     const r = y.range || [];
     if (r[0] && r[1]) return Math.round((dayDate(r[1]) - dayDate(r[0])) / 864e5) + 1;
@@ -958,7 +985,21 @@
           `<div class="cp-rc" style="--i:${i}"><span>${e} ${k}</span><i></i><b data-count="${n}">0</b></div>`).join('')}` +
         (mn && mn[1] ? `<div class="cp-rc cp-rc-at" style="--i:${Math.min(7, facts.length)}"><span>@ ${t('f_mention', { name: mn[1] })}</span><i></i><b>${nf(mn[2])}×</b></div>` : '') +
         `</div>${quote}` });
-    // 12 ─ summary / share card
+    // 12 ─ versus: last year against this one, as a scoreboard
+    const pyd = y.prev && DATA.data[y.prev.year];
+    if (pyd) L.push({ key: 'versus', theme: 'versus', dur: 9500, title: () => tx('s_cmp_t'),
+      html: () => {
+        const rows = versusRows(y), chg = versusChanges(y, pyd, o => E(nameOf(o)));
+        return `<div ${A(0, 'cp-lead')}>${t('s_cmp_k', { y: y.prev.year })}</div>` +
+          `<div ${A(80, 'cp-vs-head')}><span>${E(y.prev.year)}</span><i aria-hidden="true"></i><b>${E(y.year)}</b></div>` +
+          `<div class="cp-vs">${rows.map((r, i) => `<div ${A(240 + i * 120, 'cp-vs-row')}>` +
+            `<span class="a" data-count="${r.a.toFixed(r.dec)}" data-dec="${r.dec}">0</span>` +
+            `<span class="l">${r.l}${r.d !== null ? `<em class="${r.d >= 0 ? 'up' : 'down'}">${r.d >= 0 ? '▲' : '▼'} ${Math.abs(r.d)}%</em>` : ''}</span>` +
+            `<span class="b" data-count="${r.b.toFixed(r.dec)}" data-dec="${r.dec}">0</span></div>`).join('')}</div>` +
+          `<div class="cp-vs-chg">${chg.map((c, i) => `<div ${A(720 + i * 110)}><span>${c[0]}</span><div><small>${c[1]}</small><b>${c[2]}</b></div></div>`).join('')}</div>` +
+          (y.partial ? `<div ${A(1150, 'cp-note')}>${t('cmp_same', { d: dayMonth(y) })}</div>` : '');
+      } });
+    // 13 ─ summary / share card
     L.push({ key: 'summary', theme: 'summary', dur: Infinity, title: () => tx('s_sum_t'),
       html: () => `<div ${A(0, 'cp-lead')}>${t('s_sum_k', { y: y.year })}</div>` +
         `<div ${A(100, 'cp-share')}><img class="cp-share-img" id="cp-share-img" alt="${t('share_alt', { y: y.year })}">` +
@@ -1168,7 +1209,7 @@
   // ── story cards (9:16): one per slide, same inks and type as the story ──
   // They carry numbers and names only — never the text of a message.
   const SINK = { intro: '#8f98ff', msgs: '#a3aaff', rhythm: '#ff9b5c', clock: '#7cb8ff', voice: '#3ecf8e',
-    people: '#f5b83d', servers: '#38c6d9', emoji: '#ffd84d', games: '#a6e05a', fun: '#e8a3ff' };
+    people: '#f5b83d', servers: '#38c6d9', emoji: '#ffd84d', games: '#a6e05a', fun: '#e8a3ff', versus: '#ece9e0' };
   const SOFT = 'rgba(240,237,228,.72)', LINE = 'rgba(240,237,228,.16)';
   function storyBase(key, y, page, total) {
     const W = 1080, H = 1920, cv = document.createElement('canvas');
@@ -1463,6 +1504,39 @@
     if (y.links) facts.push(['🔗', y.links, y.domains && y.domains[0] ? tx('f_links', { d: y.domains[0][0] }) : tx('f_links0')]);
     f('👍', ev.add_reaction, tx('f_react')); f('📱', ev.app_opened, tx('f_opens'));
     f('✏️', ev.message_edited, tx('f_edits')); f('⚡', (ev.slash_command_used || 0) + (ev.application_command_used || 0), tx('f_slash'));
+    const pyd = y.prev && DATA.data[y.prev.year];
+    const versusCard = !pyd ? null : { key: 'versus', ink: 'versus', draw: k => {
+      const c = k.c;
+      SL.lead(k, tx('s_cmp_k', { y: y.prev.year }));
+      c.font = CD(900, 230); c.fillStyle = 'rgba(240,237,228,.42)'; c.fillText(String(y.prev.year), 72, k.y + 190);
+      c.textAlign = 'right'; c.fillStyle = PAPER; c.fillText(String(y.year), 1006, k.y + 190); c.textAlign = 'left';
+      c.save(); c.translate(540, k.y + 110); c.rotate(Math.PI / 4); checker(c, -34, -34, 68, 68, 34); c.restore();
+      k.y += 240;
+      c.fillStyle = 'rgba(240,237,228,.5)'; c.fillRect(80, k.y, 920, 3);
+      versusRows(y).forEach(r => {
+        const fmt = v => (r.dec ? nf1(v) : nf(v));
+        c.fillStyle = 'rgba(240,237,228,.5)'; c.font = CD(800, 84); c.fillText(fmt(r.a), 80, k.y + 108);
+        c.textAlign = 'right'; c.fillStyle = PAPER; c.font = CD(900, 100); c.fillText(fmt(r.b), 1000, k.y + 112);
+        c.textAlign = 'center'; c.fillStyle = SOFT; c.font = CF(600, 32); c.fillText(fitText(c, r.l, 340), 540, k.y + 64);
+        if (r.d !== null) {
+          const t2 = `${r.d >= 0 ? '▲' : '▼'} ${Math.abs(r.d)}%`; c.font = CM(700, 28);
+          const w = c.measureText(t2).width + 32;
+          c.fillStyle = r.d >= 0 ? '#3ecf8e' : '#f0565a'; rr(c, 540 - w / 2, k.y + 84, w, 46, 23); c.fill();
+          c.fillStyle = r.d >= 0 ? '#0c2a1b' : '#ffffff'; c.fillText(t2, 540, k.y + 117);
+        }
+        c.textAlign = 'left'; k.y += 150;
+        c.fillStyle = LINE; c.fillRect(80, k.y, 920, 2);
+      });
+      k.y += 50;
+      versusChanges(y, pyd, o => shown(nameOf(o))).forEach(([ico, lab, txt]) => {
+        c.fillStyle = 'rgba(240,237,228,.07)'; rr(c, 80, k.y, 920, 116, 18); c.fill();
+        c.fillStyle = PAPER; c.font = CF(400, 54); c.fillText(ico, 108, k.y + 78);
+        c.fillStyle = SOFT; c.font = CM(500, 24); c.fillText(lab, 196, k.y + 44);
+        c.fillStyle = PAPER; c.font = CF(700, 36); c.fillText(fitText(c, txt, 770), 196, k.y + 90);
+        k.y += 132;
+      });
+      if (y.partial) { c.fillStyle = 'rgba(240,237,228,.55)'; c.font = CF(500, 28); c.fillText(fitText(c, tx('cmp_same', { d: dayMonth(y) }), 920), 80, Math.min(k.y + 30, 1790)); }
+    } };
     if (facts.length >= 2) D.push({ key: 'fun', ink: 'fun', draw: k => {
       const c = k.c, mn = (y.mentions || [])[0];
       SL.lead(k, tx('s_fun_k')); SL.h1(k, tx('s_fun_h'));
@@ -1488,6 +1562,7 @@
       });
       c.setLineDash([]); c.restore();
     } });
+    if (versusCard) D.push(versusCard);
     return D;
   }
 

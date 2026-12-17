@@ -759,10 +759,14 @@ def build_checkpoint(recap, activity, channels, *, servers_idx=None, server_chan
         if py in recap.years:
             p_start, _ = _year_span(py, data_start, data_end)
             if p_start <= f"{py}-{start[5:]}":
-                n_prev = sum(n for d, n in day_counts.items()
-                             if d[:4] == py and start[5:] <= d[5:] <= end[5:])
+                same = [n for d, n in day_counts.items()
+                        if d[:4] == py and start[5:] <= d[5:] <= end[5:]]
+                n_prev = sum(same)
                 if n_prev >= 30:
-                    prev = {"year": py, "msgs": n_prev}
+                    # same period last year (voice by whole months: that's how it's stored)
+                    pm = (act_years.get(py) or {}).get("monthly_voice_ms") or [0] * 12
+                    prev = {"year": py, "msgs": n_prev, "active_days": sum(1 for n in same if n > 0),
+                            "voice_ms": sum(pm[int(start[5:7]) - 1:int(end[5:7])])}
 
         played = []
         for g in games or ():
