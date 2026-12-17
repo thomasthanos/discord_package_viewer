@@ -45,7 +45,7 @@ try:
 except Exception:
     pass
 
-__version__ = "4.0.1"
+__version__ = "4.0.2"
 
 PACKAGE_PATH = None   # Set dynamically by CLI arg or GUI selection
 OUTPUT_FILE  = None   # Derived: package_parent / "discord_viewer.html"
