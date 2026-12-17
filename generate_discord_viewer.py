@@ -45,7 +45,7 @@ try:
 except Exception:
     pass
 
-__version__ = "4.0.2"
+__version__ = "4.0.3"
 
 PACKAGE_PATH = None   # Set dynamically by CLI arg or GUI selection
 OUTPUT_FILE  = None   # Derived: package_parent / "discord_viewer.html"
@@ -114,110 +114,6 @@ def name_to_color(name):
     """Generate a consistent HSL color from a name string."""
     h = int(hashlib.md5(name.encode()).hexdigest()[:4], 16) % 360
     return h
-
-# ─── GUI STDOUT / LOG HELPERS ────────────────────────────
-
-# Status keywords: map print output → friendly status string
-_STATUS_PATTERNS = [
-    # Most specific first: the first keyword found in a line wins.
-    ("Activity: scanning", "Reading activity (voice, calls)…"),
-    ("Activity summary",   "Activity loaded"),
-    ("Checkpoint:",        "Building Checkpoint…"),
-    ("Game names",         "Looking up game names…"),
-    ("Milestones",         "Finding milestones…"),
-    ("Time zone",          "Converting to local time…"),
-    ("Extracting",       "Extracting ZIP…"),
-    ("Extraction complete", "Extraction complete"),
-    ("Φορτώνω",          "Loading messages…"),
-    ("Fetching",         "Fetching Tenor thumbnails…"),
-    ("Δημιουργώ HTML",   "Generating HTML…"),
-    ("DONE!",            "Complete!"),
-    ("User:",            "Loaded user profile"),
-    ("Servers:",         "Loaded servers"),
-    ("Activity events:", "Loaded activity"),
-    ("Quests:",          "Loading extras…"),
-    ("User map:",        "Resolving @mentions…"),
-]
-
-
-import re as _re
-_PCT_RE = _re.compile(r'(\d+)/(\d+)\s+files\s+\((\d+)%\)')
-
-class TextRedirector:
-    """Intercepts stdout/stderr writes → Text widget + optional status label."""
-    def __init__(self, text_widget, original, tag="stdout", status_var=None, progress_ref=None):
-        self.text_widget = text_widget
-        self.original = original
-        self.tag = tag
-        self.status_var = status_var
-        self.progress_ref = progress_ref   # (CTkProgressBar, tk_root) or None
-        self.encoding = "utf-8"
-        self.errors = "replace"
-
-    def write(self, s):
-        if self.original:
-            try: self.original.write(s)
-            except Exception: pass
-        if self.text_widget and s:
-            self.text_widget.after(0, self._append, s)
-
-    def _append(self, s):
-        try:
-            self.text_widget.configure(state="normal")
-            self.text_widget.insert("end", s, (self.tag,))
-            self.text_widget.see("end")
-            self.text_widget.configure(state="disabled")
-        except Exception:
-            pass
-        # Update status label from key phrases
-        if self.status_var and s.strip():
-            for keyword, status in _STATUS_PATTERNS:
-                if keyword in s:
-                    try: self.status_var.set(status)
-                    except Exception: pass
-                    break
-        # Update progress bar with extraction percentage
-        if self.progress_ref and s.strip():
-            m = _PCT_RE.search(s)
-            if m:
-                done, total, pct = int(m.group(1)), int(m.group(2)), int(m.group(3))
-                bar, root = self.progress_ref
-                try:
-                    bar.configure(mode="determinate")
-                    bar.set(pct / 100)
-                    if self.status_var:
-                        self.status_var.set(f"Extracting…  {done:,} / {total:,}  ({pct}%)")
-                except Exception:
-                    pass
-
-    def flush(self):
-        if self.original:
-            try: self.original.flush()
-            except Exception: pass
-
-    def reconfigure(self, **kwargs):
-        pass  # no-op: prevents crash from module-level encoding fix
-
-
-class TextWidgetLogHandler(logging.Handler):
-    """Routes logging.warning() etc. into the GUI text widget."""
-    def __init__(self, text_widget):
-        super().__init__()
-        self.text_widget = text_widget
-
-    def emit(self, record):
-        msg = self.format(record) + "\n"
-        if self.text_widget:
-            self.text_widget.after(0, self._append, msg)
-
-    def _append(self, msg):
-        try:
-            self.text_widget.configure(state="normal")
-            self.text_widget.insert("end", msg, ("warning",))
-            self.text_widget.see("end")
-            self.text_widget.configure(state="disabled")
-        except Exception:
-            pass
 
 # ─── LOAD DATA ────────────────────────────────────────────
 def load_user():
@@ -1014,7 +910,7 @@ def generate_html(user, servers_idx, channels, all_msgs, stats, activity, avatar
             "dom_ext":     stats["dom_ext"],
             "first_ts":    stats["first_ts"],
             "last_ts":     stats["last_ts"],
-            "voice":       activity.get("voice_connection_success", 0),
+            "voice":       extra.get("voice_sessions", activity.get("voice_connection_success")),
         },
         "SRV_COLORS": srv_colors,
         "NITRO_UNTIL":   nitro_until,
@@ -2345,7 +2241,7 @@ function init() {{
 
   // ── Stat cards (single row) ──
   const sr = document.getElementById('stats-row-el');
-  const voice = STATS.voice || 0;
+  const voice = STATS.voice;
   const totalWords = STATS.total_words || STATS.words.reduce((s,[,c])=>s+c,0);
   const statDefs = [
     [STATS.total,       'Μηνύματα',        'Messages'],
@@ -2363,7 +2259,8 @@ function init() {{
     // Render the label in the current language immediately (applyI18n will keep it in sync)
     const lbl = LANG === 'el' ? grLbl : enLbl;
     const v = Number(n) || 0;
-    d.innerHTML=`<div class="stat-card-body"><div class="stat-card-num" data-count="${{v}}">${{v.toLocaleString(_loc())}}</div><div class="stat-card-lbl" data-gr="${{grLbl}}" data-en="${{enLbl}}">${{lbl}}</div></div>`;
+    const countAttrs = n == null ? '' : ` data-count="${{v}}"`;
+    d.innerHTML=`<div class="stat-card-body"><div class="stat-card-num"${{countAttrs}}>${{n == null ? '—' : v.toLocaleString(_loc())}}</div><div class="stat-card-lbl" data-gr="${{grLbl}}" data-en="${{enLbl}}">${{lbl}}</div></div>`;
     sr.appendChild(d);
   }});
 
@@ -5445,7 +5342,7 @@ def people_meta(raw_user, blocked=()):
 
 
 # ─── CORE GENERATION ─────────────────────────────────────────
-def run_generation(package_path_str, output_path_str=None, *, offline=False):
+def run_generation(package_path_str, output_path_str=None, *, offline=False, progress=None):
     """Run the full generation pipeline.  Called by both CLI and GUI modes.
 
     offline=True skips every network lookup (Tenor thumbnails, game names).
@@ -5453,12 +5350,17 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
     global PACKAGE_PATH, OUTPUT_FILE
     import zipfile as _zf
 
+    def report(stage, detail, fraction=None):
+        if progress is not None:
+            progress(stage, detail, fraction)
+
     input_path = Path(package_path_str)
     if not input_path.exists():
         raise FileNotFoundError(f"Not found: {input_path}")
 
     # ── ZIP handling: extract automatically ──
     if input_path.suffix.lower() == ".zip":
+        report("archive", "Opening the ZIP")
         if not _zf.is_zipfile(input_path):
             raise ValueError(f"Not a valid ZIP file: {input_path.name}")
         extract_dir = input_path.with_suffix("")          # package.zip → package/
@@ -5472,6 +5374,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
                 if i % step == 0 or i == total:
                     pct = i * 100 // total
                     print(f"  {i:,}/{total:,} files ({pct}%)")
+                    report("archive", f"Extracted {i:,} of {total:,} files", i / total)
         print(f"Extraction complete → {extract_dir.name}/")
         # Some ZIPs have a single top-level folder; detect and unwrap
         if not (extract_dir / "Account" / "user.json").exists():
@@ -5487,6 +5390,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
     OUTPUT_FILE = Path(output_path_str) if output_path_str else _default_out
 
     # ── Validate ──
+    report("messages", "Checking the package")
     if not (PACKAGE_PATH / "Account" / "user.json").exists():
         raise FileNotFoundError("Not a valid Discord data package: missing Account/user.json")
     if not (PACKAGE_PATH / "Messages" / "index.json").exists():
@@ -5507,6 +5411,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
     user_map = build_user_map(user, raw_user)
     localize = cd.Localizer()
     print(f"Time zone: {cd.tz_label()}")
+    report("messages", "Reading activity and calls")
     act = cd.parse_activity(PACKAGE_PATH, localize, progress=print)
     activity = act["totals"]            # all-time counts per event type
     print(f"Activity events: {sum(activity.values())}")
@@ -5515,11 +5420,12 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
         yrs = sorted(y for y, v in act["years"].items() if v["sessions"])
         span = f" {yrs[0]}–{yrs[-1]}" if yrs else ""
         print(f"  Activity summary: folders {', '.join(act['folders']) or '-'} | "
-              f"{sum(y['sessions'] for y in act['years'].values()):,} voice sessions{span} "
+              f"{act['voice_sessions']:,} voice sessions{span} "
               f"({vh:,.1f} h) | {act['duplicates']:,} duplicates removed")
     with open(PACKAGE_PATH / "Messages" / "index.json", encoding="utf-8") as f:
         idx = json.load(f)
     recap = cd.RecapAccumulator()
+    report("messages", "Reading messages and channels")
     channels, all_msgs, total, stats_accum = load_messages(
         idx, localize=localize, user_map=user_map, self_id=user["id"], recap=recap)
     print("  Milestones…")
@@ -5566,6 +5472,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
 
     if not av:
         print("Avatar: not found")
+    report("messages", "Preparing account data and media")
     # Prefetch Tenor thumbnails with a hard 25 s cap — non-blocking for offline use.
     # These get baked into the HTML as a JS lookup table so thumbnails show
     # instantly without requiring the browser to make cross-origin oEmbed requests.
@@ -5607,13 +5514,15 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
             gm.update(found.get(gm["app_id"], {}))
         print(f"  Game names: {len(found)}/{len(games)} found")
     print(f"Games: {len(games)} | Sessions: {len(sessions)} | Poker: {'yes' if poker else 'no'}")
+    report("checkpoint", "Building the yearly recaps")
     print("  Checkpoint: building yearly recap…")
     blocked = blocked_user_ids(raw_user) | blocked_usernames(raw_user)
+    starts = [day[:10] for day in [stats["first_ts"], (act["range"] or [""])[0]] if day]
     data_end = max(stats["last_ts"] or "", (act["range"] or ["", ""])[1])[:10]
     checkpoint = cd.build_checkpoint(
         recap, act, channels, servers_idx=servers, server_channels=server_channels,
         user_map=user_map, blocked=blocked, self_id=user["id"], games=games,
-        data_start=(stats["first_ts"] or "")[:10], data_end=data_end)
+        data_start=min(starts, default=""), data_end=data_end)
     print(f"  Checkpoint: {len(checkpoint['years'])} years "
           f"({', '.join(checkpoint['years'])}) | milestones: {len(milestones)}")
     people = people_meta(raw_user, blocked)
@@ -5623,6 +5532,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
         want = cd.recap_image_urls(checkpoint, people, server_icons, stats.get("emoji") or [])
         urls = [u for kind in want.values() for u in kind.values()]
         if urls:
+            report("checkpoint", "Preparing images for share cards")
             print(f"  Images: inlining {len(urls)} avatars, server icons and emoji…")
             got = cd.inline_images(urls)
             for uid, u in want["avatar"].items():
@@ -5636,6 +5546,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
 
     extra = {
         "checkpoint":      checkpoint,
+        "voice_sessions":  act["voice_sessions"] or None,
         "heatmap":         recap.heatmap(),
         "on_this_day":     recap.on_this_day(),
         "milestones":      milestones,
@@ -5663,729 +5574,11 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
     }
     # Bug #1 fix: pass output_path so generate_html streams directly to disk
     # instead of returning one giant string (avoids doubling RAM for the data block).
+    report("save", "Writing the standalone viewer")
     generate_html(user, servers, channels, all_msgs, stats, activity, av, extra,
                   av_static=av_static, output_path=OUTPUT_FILE)
     sz = OUTPUT_FILE.stat().st_size / 1024 / 1024
     print(f"\nDONE! {sz:.1f}MB → {OUTPUT_FILE}")
-
-
-# ─── GUI (CustomTkinter) ─────────────────────────────────────
-_BLURPLE       = "#5865F2"
-_BLURPLE_HOVER = "#4752C4"
-_DARK_BG       = "#0e0e1a"
-_CARD_BG       = "#12122a"
-_BORDER        = "#2a2a55"
-_ICON_PATH     = _resource_path("icon.ico")
-
-
-class DiscordViewerGUI:
-    """Modern dark GUI using CustomTkinter — ZIP-only workflow."""
-
-    def __init__(self, ctk_mod):
-        self.ctk = ctk_mod
-        self.root = ctk_mod.CTk()
-        self.root.title(f"Discord Archive Viewer v{__version__}")
-        self.root.resizable(False, False)
-        _mw, _mh = 720, 560
-        self.root.geometry(f"{_mw}x{_mh}")
-        # ── icon (window + taskbar) ──
-        if _ICON_PATH.exists():
-            _ico = str(_ICON_PATH)
-            def _set_icon():
-                try: self.root.iconbitmap(default=_ico)
-                except Exception: pass
-                try: self.root.iconbitmap(_ico)
-                except Exception: pass
-                try: self.root.wm_iconbitmap(_ico)
-                except Exception: pass
-            _set_icon()
-            self.root.after(100, _set_icon)
-            self.root.after(300, _set_icon)
-        elif not _ICON_PATH.exists():
-            # icon.ico not found — show custom warning once at startup
-            def _warn_icon():
-                self._show_error(
-                    "Icon Not Found",
-                    f"icon.ico not found next to the script.\n"
-                    f"Expected: {_ICON_PATH}\n\n"
-                    f"Place icon.ico in the same folder as\n"
-                    f"generate_discord_viewer.py to enable the icon."
-                )
-            self.root.after(400, _warn_icon)
-
-        self.selected_path = None
-        self.output_path   = None
-        self._old_stdout   = None
-        self._old_stderr   = None
-        self._log_handler  = None
-
-        self._build_ui()
-        # Show the English warning modal after the window is drawn
-        self.root.after(120, self._show_english_warning)
-
-    def _setup_popup(self, dlg, dw: int, dh: int) -> None:
-        import sys as _sys
-        dlg.resizable(False, False)
-        dlg.grab_set()
-        dlg.transient(self.root)
-        dlg.attributes("-topmost", True)
-        dlg.protocol("WM_DELETE_WINDOW", lambda: None)
-        scale = self.root._get_window_scaling()
-        sw = self.root.winfo_screenwidth()
-        sh = self.root.winfo_screenheight()
-        x = int(((sw / 2) - (dw / 2)) * scale)
-        y = int(((sh / 2) - (dh / 2)) * scale)
-        dlg.geometry(f"{dw}x{dh}+{x}+{y}")
-        if _ICON_PATH.exists():
-            _ico = str(_ICON_PATH)
-            def _set_dlg_icon():
-                try: dlg.iconbitmap(default=_ico)
-                except Exception: pass
-                try: dlg.iconbitmap(_ico)
-                except Exception: pass
-                try: dlg.wm_iconbitmap(_ico)
-                except Exception: pass
-            dlg.after(50,  _set_dlg_icon)
-            dlg.after(150, _set_dlg_icon)
-            dlg.after(350, _set_dlg_icon)
-        def _harden():
-            if _sys.platform != "win32": return
-            try:
-                import ctypes as _ct
-                hwnd = _ct.windll.user32.GetParent(dlg.winfo_id())
-                if not hwnd: return
-                GWL_STYLE = -16
-                sty = _ct.windll.user32.GetWindowLongW(hwnd, GWL_STYLE)
-                sty &= ~(0x00020000 | 0x00010000)  # no WS_MINIMIZEBOX / WS_MAXIMIZEBOX
-                _ct.windll.user32.SetWindowLongW(hwnd, GWL_STYLE, sty)
-                _ct.windll.user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, 0x0027)
-                hmenu = _ct.windll.user32.GetSystemMenu(hwnd, False)
-                if hmenu:
-                    _ct.windll.user32.EnableMenuItem(hmenu, 0xF060, 0x0001)  # SC_CLOSE | MF_GRAYED
-            except Exception: pass
-        dlg.after(130, _harden)
-
-    @staticmethod
-    def _close_popup(dlg) -> None:
-        try: dlg.attributes("-topmost", False)
-        except Exception: pass
-        try: dlg.grab_release()
-        except Exception: pass
-        try: dlg.destroy()
-        except Exception: pass
-
-    # English warning modal ─────────────────────────
-    def _show_english_warning(self):
-        ctk = self.ctk
-        dlg = ctk.CTkToplevel(self.root)
-        dlg.title("Important — Read Before Continuing")
-        self._setup_popup(dlg, 640, 480)
-
-        # orange accent bar at top
-        ctk.CTkFrame(dlg, fg_color="#ff9900", height=7, corner_radius=0).pack(fill="x")
-
-        # ── icon + bold title — fully centered ──
-        ctk.CTkLabel(
-            dlg, text="⚠️",
-            font=ctk.CTkFont(size=52),
-            anchor="center"
-        ).pack(pady=(28, 6))
-
-        ctk.CTkLabel(
-            dlg,
-            text="Discord Language Must Be English",
-            font=ctk.CTkFont(size=22, weight="bold"),
-            text_color="#ffcc44",
-            justify="center",
-            anchor="center"
-        ).pack(padx=30, pady=(0, 6))
-
-        # divider
-        ctk.CTkFrame(dlg, fg_color="#444466", height=2, corner_radius=0).pack(fill="x", padx=40, pady=(8, 18))
-
-        # body text — centered
-        body = (
-            "This tool only works with Discord data packages requested\n"
-            "while Discord's interface language was set to  English.\n\n"
-            "If your Discord is set to another language  (Greek, French,\n"
-            "German, Spanish …)  the folder structure will differ and the\n"
-            "viewer will fail or display incorrect data.\n\n"
-            "Before requesting your data package, go to:\n"
-            "Discord Settings  →  Language  →  Select  English"
-        )
-        ctk.CTkLabel(
-            dlg,
-            text=body,
-            font=ctk.CTkFont(size=14),
-            text_color="#d0d0d0",
-            justify="center",
-            anchor="center"
-        ).pack(padx=40, pady=(0, 24), fill="x")
-
-        # confirm button — centered
-        ctk.CTkButton(
-            dlg,
-            text="✓  I Understand, Continue",
-            width=260, height=46,
-            font=ctk.CTkFont(size=15, weight="bold"),
-            fg_color="#ff9900",
-            hover_color="#cc7700",
-            text_color="#000000",
-            corner_radius=12,
-            command=lambda: self._close_popup(dlg)
-        ).pack(pady=(0, 30))
-
-        dlg.bind("<Return>", lambda e: self._close_popup(dlg))
-        dlg.after(80, dlg.focus_force)
-
-    # ── custom error dialog (replaces messagebox) ─────────
-    def _show_error(self, title, message):
-        ctk = self.ctk
-        dlg = ctk.CTkToplevel(self.root)
-        dlg.title(title)
-        self._setup_popup(dlg, 440, 240)
-
-        ctk.CTkLabel(dlg, text=title,
-                     font=ctk.CTkFont(size=16, weight="bold"),
-                     text_color="#ff5555").pack(pady=(20, 6))
-        ctk.CTkLabel(dlg, text=message,
-                     font=ctk.CTkFont(size=12), text_color="gray",
-                     wraplength=360, justify="center").pack(padx=20, pady=(0, 16))
-        ctk.CTkButton(dlg, text="OK", width=100, fg_color=_BLURPLE,
-                      hover_color=_BLURPLE_HOVER,
-                      command=lambda: self._close_popup(dlg)).pack(pady=(0, 16))
-        dlg.bind("<Return>", lambda e: self._close_popup(dlg))
-        dlg.after(50, dlg.focus_force)
-
-    # ── layout ─────────────────────────────────────────────
-    def _build_ui(self):
-        ctk = self.ctk
-        import tkinter as _tk
-
-        # root bg
-        self.root.configure(fg_color=_DARK_BG)
-
-        # ═══════════════════════════════════════════════════
-        # HEADER — gradient-like layered frame
-        # ═══════════════════════════════════════════════════
-        hdr = ctk.CTkFrame(self.root, fg_color="#0d0d20", corner_radius=0, height=72)
-        hdr.pack(fill="x")
-        hdr.pack_propagate(False)
-
-        # left accent bar
-        ctk.CTkFrame(hdr, fg_color=_BLURPLE, width=4, corner_radius=0).pack(
-            side="left", fill="y")
-
-        # icon area
-        ctk.CTkLabel(hdr, text="🗂️",
-                     font=ctk.CTkFont(size=28)).pack(side="left", padx=(16, 10))
-
-        # title block
-        title_block = ctk.CTkFrame(hdr, fg_color="transparent")
-        title_block.pack(side="left", pady=12)
-        ctk.CTkLabel(title_block,
-                     text="Discord Archive Viewer",
-                     font=ctk.CTkFont(size=20, weight="bold"),
-                     text_color="#ffffff",
-                     anchor="w").pack(anchor="w")
-        ctk.CTkLabel(title_block,
-                     text="Personal data package explorer",
-                     font=ctk.CTkFont(size=11),
-                     text_color="#555580",
-                     anchor="w").pack(anchor="w")
-
-        # v4 badge — right side
-        v_badge = ctk.CTkFrame(hdr, fg_color="#1e1e42",
-                               corner_radius=8, border_width=1,
-                               border_color="#3a3a70")
-        v_badge.pack(side="right", padx=20, pady=20)
-        ctk.CTkLabel(v_badge, text="v4",
-                     font=ctk.CTkFont(size=12, weight="bold"),
-                     text_color=_BLURPLE).pack(padx=10, pady=4)
-
-        # thin bottom accent line under header
-        ctk.CTkFrame(self.root, fg_color="#1a1a40",
-                     height=1, corner_radius=0).pack(fill="x")
-
-        # ═══════════════════════════════════════════════════
-        # ZIP DROP ZONE CARD
-        # ═══════════════════════════════════════════════════
-        self._zip_card = ctk.CTkFrame(
-            self.root,
-            fg_color=_CARD_BG,
-            corner_radius=12,
-            border_width=1,
-            border_color=_BORDER
-        )
-        self._zip_card.pack(fill="x", padx=20, pady=(16, 6))
-
-        self._zip_card.columnconfigure(0, weight=0)
-        self._zip_card.columnconfigure(1, weight=1)
-        self._zip_card.columnconfigure(2, weight=0)
-
-        # dashed drop hint label (left icon)
-        self._zip_ico_lbl = ctk.CTkLabel(
-            self._zip_card,
-            text="📦",
-            font=ctk.CTkFont(size=30)
-        )
-        self._zip_ico_lbl.grid(row=0, column=0, rowspan=2,
-                               padx=(18, 10), pady=(14, 14), sticky="w")
-
-        self._zip_name_lbl = ctk.CTkLabel(
-            self._zip_card,
-            text="No file selected",
-            font=ctk.CTkFont(size=13, weight="bold"),
-            text_color="#555577",
-            anchor="w"
-        )
-        self._zip_name_lbl.grid(row=0, column=1, padx=(0, 8), pady=(16, 2), sticky="ew")
-
-        self._zip_sub_lbl = ctk.CTkLabel(
-            self._zip_card,
-            text="Click  Browse ZIP  to select your Discord data package",
-            font=ctk.CTkFont(size=11),
-            text_color="#3a3a58",
-            anchor="w"
-        )
-        self._zip_sub_lbl.grid(row=1, column=1, padx=(0, 8), pady=(0, 16), sticky="ew")
-
-        self.browse_btn = ctk.CTkButton(
-            self._zip_card,
-            text="Browse ZIP…",
-            command=self._browse_zip,
-            width=130, height=36,
-            font=ctk.CTkFont(size=13, weight="bold"),
-            fg_color=_BLURPLE, hover_color=_BLURPLE_HOVER,
-            corner_radius=8
-        )
-        self.browse_btn.grid(row=0, column=2, rowspan=2,
-                             padx=(12, 18), pady=14, sticky="e")
-
-        # ═══════════════════════════════════════════════════
-        # PROGRESS BAR  (hidden until generation starts)
-        # ═══════════════════════════════════════════════════
-        self.prog_frame = ctk.CTkFrame(self.root, fg_color="transparent")
-        self.prog_frame.pack(fill="x", padx=20, pady=(2, 0))
-
-        self.progress = ctk.CTkProgressBar(
-            self.prog_frame, height=6,
-            progress_color=_BLURPLE,
-            fg_color="#1a1a30",
-            mode="determinate",
-            corner_radius=3
-        )
-        self.progress.set(0)
-        self._progress_visible = False
-
-        self.status_var = _tk.StringVar(value="")
-        self.status_label = ctk.CTkLabel(
-            self.prog_frame, textvariable=self.status_var,
-            font=ctk.CTkFont(size=11),
-            text_color="#444466", anchor="w"
-        )
-        self.status_label.pack(fill="x", pady=(2, 0))
-
-        # ═══════════════════════════════════════════════════
-        # LOG TEXTBOX
-        # ═══════════════════════════════════════════════════
-        self.log_text = ctk.CTkTextbox(
-            self.root,
-            font=("Consolas", 12),
-            fg_color="#0a0a18",
-            text_color="#8888aa",
-            state="disabled",
-            wrap="word",
-            corner_radius=10,
-            border_width=1,
-            border_color="#1e1e3a"
-        )
-        self.log_text.pack(fill="both", expand=True, padx=20, pady=(8, 8))
-        self.log_text.tag_config("warning", foreground="#ffaa00")
-        self.log_text.tag_config("error",   foreground="#ff5555")
-        self.log_text.tag_config("success", foreground="#55ff99")
-        self.log_text.tag_config("stdout",  foreground="#8888aa")
-
-        # ═══════════════════════════════════════════════════
-        # BOTTOM ACTION BUTTONS
-        # ═══════════════════════════════════════════════════
-        btn_frame = ctk.CTkFrame(self.root, fg_color="transparent")
-        btn_frame.pack(fill="x", padx=20, pady=(0, 18))
-
-        self.gen_btn = ctk.CTkButton(
-            btn_frame, text="⚡  Generate HTML",
-            command=self._start_generation,
-            state="disabled", width=180, height=42,
-            font=ctk.CTkFont(size=14, weight="bold"),
-            fg_color=_BLURPLE, hover_color=_BLURPLE_HOVER,
-            corner_radius=10
-        )
-        self.gen_btn.pack(side="left")
-
-        self.open_btn = ctk.CTkButton(
-            btn_frame, text="🌐  Open in Browser",
-            command=self._open_html,
-            state="disabled", width=180, height=42,
-            font=ctk.CTkFont(size=13),
-            fg_color="#16162e", hover_color="#20203e",
-            border_width=1, border_color="#2e2e5e",
-            corner_radius=10
-        )
-        self.open_btn.pack(side="right")
-
-    # ── actions ────────────────────────────────────────────
-    def _set_path(self, path):
-        self.selected_path = path
-        p = Path(path)
-        # Update card labels
-        self._zip_name_lbl.configure(
-            text=p.name,
-            text_color="#ffffff"
-        )
-        self._zip_sub_lbl.configure(
-            text=f"✅  Ready to generate  —  {p.stat().st_size / 1024 / 1024:.1f} MB",
-            text_color="#55bb77"
-        )
-        self._zip_card.configure(border_color="#5865F2")
-        self.gen_btn.configure(state="normal")
-        self.open_btn.configure(state="disabled")
-        # reset progress bar appearance for a fresh run
-        if self._progress_visible:
-            self.progress.configure(mode="determinate",
-                                    progress_color=_BLURPLE,
-                                    fg_color="#2a2a40")
-            self.progress.set(0)
-        self.status_var.set("")
-        self.output_path = None
-
-    # ── Detect non-English Discord package ─────────────
-    def _detect_package_language(self, zip_path: str):
-        """Peek inside the ZIP without extracting.
-        Returns (is_english: bool, detected_lang: str, non_english_folders: list)."""
-        import zipfile as _zf
-        # Expected top-level English folder names in a Discord data package
-        ENGLISH_FOLDERS = {
-            "Account", "Messages", "Servers", "Activity",
-            "Ads", "Activities", "Programs"
-        }
-        # Known non-English translations of key folder names
-        NON_ENGLISH_HINTS = {
-            # Greek
-            "Λογαριασμός": "Greek", "Μηνύματα": "Greek", "Διακομιστές": "Greek",
-            "Δραστηριότητα": "Greek", "Σύνδεσμοι": "Greek",
-            # French
-            "Compte": "French", "Messages": None, "Serveurs": "French",
-            "Activité": "French",
-            # German
-            "Konto": "German", "Nachrichten": "German", "Server": None,
-            "Aktivität": "German",
-            # Spanish
-            "Cuenta": "Spanish", "Mensajes": "Spanish", "Servidores": "Spanish",
-            "Actividad": "Spanish",
-            # Portuguese
-            "Conta": "Portuguese", "Mensagens": "Portuguese",
-            # Italian
-            "Account": None, "Messaggi": "Italian", "Attività": "Italian",
-            # Dutch
-            "Berichten": "Dutch", "Activiteit": "Dutch",
-            # Russian
-            "Аккаунт": "Russian", "Сообщения": "Russian", "Серверы": "Russian",
-            # Turkish
-            "Hesap": "Turkish", "Mesajlar": "Turkish", "Sunucular": "Turkish",
-            # Polish
-            "Konto": "Polish", "Wiadomości": "Polish", "Serwery": "Polish",
-        }
-        try:
-            with _zf.ZipFile(zip_path, "r") as zf:
-                names = zf.namelist()
-            # Collect unique top-level folder names
-            top_folders = set()
-            for n in names:
-                part = n.split("/")[0].strip()
-                if part:
-                    top_folders.add(part)
-            # Also handle single-wrapper: zip → one_folder → Account, ...
-            # If Account not directly present, check one level deeper
-            sub_folders = set()
-            for n in names:
-                parts = n.split("/")
-                if len(parts) >= 2 and parts[1].strip():
-                    sub_folders.add(parts[1].strip())
-
-            folders_to_check = top_folders | sub_folders
-
-            non_english = []
-            detected_lang = "Unknown"
-            for folder in folders_to_check:
-                lang = NON_ENGLISH_HINTS.get(folder)
-                if lang and folder not in ENGLISH_FOLDERS:
-                    non_english.append(folder)
-                    detected_lang = lang
-
-            # A key signal: if "Account" is absent but something else looks like it
-            has_account = any("Account" in f or "account" in f.lower() for f in folders_to_check)
-            is_english = has_account or len(non_english) == 0
-            return is_english, detected_lang, non_english
-        except Exception:
-            return True, "", []   # can't detect → assume OK
-
-    def _show_language_warning(self, detected_lang: str, non_english_folders: list):
-        """Show a modal warning when a non-English package is detected."""
-        ctk = self.ctk
-        dlg = ctk.CTkToplevel(self.root)
-        dlg.title("⚠️ Non-English Package Detected")
-        self._setup_popup(dlg, 620, 480)
-
-        # red accent bar
-        ctk.CTkFrame(dlg, fg_color="#cc2222", height=7, corner_radius=0).pack(fill="x")
-
-        ctk.CTkLabel(
-            dlg, text="🌐",
-            font=ctk.CTkFont(size=52),
-            anchor="center"
-        ).pack(pady=(24, 6))
-
-        ctk.CTkLabel(
-            dlg,
-            text="Non-English Package Detected!",
-            font=ctk.CTkFont(size=21, weight="bold"),
-            text_color="#ff6666",
-            justify="center", anchor="center"
-        ).pack(padx=30)
-
-        lang_str = f"  Detected language:  {detected_lang}  " if detected_lang and detected_lang != "Unknown" else ""
-        if lang_str:
-            ctk.CTkLabel(
-                dlg, text=lang_str,
-                font=ctk.CTkFont(size=13),
-                text_color="#ffaa44",
-                justify="center", anchor="center"
-            ).pack(pady=(6, 0))
-
-        ctk.CTkFrame(dlg, fg_color="#553333", height=2, corner_radius=0).pack(fill="x", padx=40, pady=(12, 16))
-
-        folders_sample = ", ".join(f'"{f}"' for f in non_english_folders[:5])
-        body = (
-            f"The selected ZIP appears to be a Discord package\n"
-            f"in a non-English language.\n\n"
-            f"Non-English folder names found inside the ZIP:\n"
-            f"  {folders_sample}\n\n"
-            f"For example, instead of  \"Account\"  the package uses a\n"
-            f"translated name. This tool requires English folder names.\n\n"
-            f"To fix: change Discord's language to  English,  request\n"
-            f"your data again, and open the new ZIP."
-        )
-        ctk.CTkLabel(
-            dlg, text=body,
-            font=ctk.CTkFont(size=13),
-            text_color="#ccbbbb",
-            justify="center", anchor="center"
-        ).pack(padx=36, pady=(0, 20), fill="x")
-
-        btn_row = ctk.CTkFrame(dlg, fg_color="transparent")
-        btn_row.pack(pady=(0, 28))
-
-        _proceed = [False]
-        def _on_proceed():
-            _proceed[0] = True
-            self._close_popup(dlg)
-
-        ctk.CTkButton(
-            btn_row, text="✕  Cancel — Choose Another File",
-            width=230, height=42,
-            font=ctk.CTkFont(size=13, weight="bold"),
-            fg_color="#cc2222", hover_color="#991111",
-            text_color="#ffffff", corner_radius=10,
-            command=lambda: self._close_popup(dlg)
-        ).pack(side="left", padx=(0, 12))
-
-        ctk.CTkButton(
-            btn_row, text="⚠️  Proceed Anyway",
-            width=180, height=42,
-            font=ctk.CTkFont(size=13),
-            fg_color="#555533", hover_color="#777744",
-            text_color="#ffdd88", corner_radius=10,
-            command=_on_proceed
-        ).pack(side="left")
-
-        dlg.bind("<Escape>", lambda e: self._close_popup(dlg))
-        dlg.after(80, dlg.focus_force)
-        dlg.wait_window()
-        return _proceed[0]
-
-    def _browse_zip(self):
-        from tkinter import filedialog
-        path = filedialog.askopenfilename(
-            title="Select your Discord data package ZIP",
-            filetypes=[("ZIP files", "*.zip"), ("All files", "*.*")])
-        if not path:
-            return
-        if not path.lower().endswith(".zip"):
-            self._show_error(
-                "Wrong File Type",
-                f"The file you selected is not a ZIP archive:\n"
-                f"  {Path(path).name}\n\n"
-                f"Please select your Discord data package\n"
-                f"which must be a  .zip  file.\n\n"
-                f"Download it from Discord:\n"
-                f"Settings → Privacy & Safety → Request Data"
-            )
-            return
-        # ── Language detection ──
-        is_english, detected_lang, non_english_folders = self._detect_package_language(path)
-        if not is_english and non_english_folders:
-            proceed = self._show_language_warning(detected_lang, non_english_folders)
-            if not proceed:
-                return   # user chose to cancel
-        self._set_path(path)
-
-    def _start_generation(self):
-        import threading
-        from tkinter import filedialog
-        from datetime import datetime
-
-        # ── Build smart default filename from username + date ──
-        try:
-            import json as _json, zipfile as _zf
-            _p = Path(self.selected_path)
-            if _p.suffix.lower() == ".zip":
-                with _zf.ZipFile(_p) as _z:
-                    _candidates = [n for n in _z.namelist() if n.endswith("Account/user.json")]
-                    if _candidates:
-                        with _z.open(_candidates[0]) as _f:
-                            _u = _json.load(_f)
-                    else:
-                        _u = {}
-            else:
-                _uj = _p / "Account" / "user.json"
-                _u = _json.loads(_uj.read_text(encoding="utf-8")) if _uj.exists() else {}
-            _uname = (_u.get("global_name") or _u.get("username") or "archive").strip()
-            _uname = "".join(c for c in _uname if c.isalnum() or c in "-_") or "archive"
-        except Exception:
-            _uname = "archive"
-        _date  = datetime.now().strftime("%Y-%m-%d")
-        _default_name = f"discord_archive_{_uname}.html"
-
-        # ── Ask where to save the HTML ──
-        save_path = filedialog.asksaveasfilename(
-            title="Save HTML",
-            defaultextension=".html",
-            initialfile=_default_name,
-            filetypes=[("HTML file", "*.html"), ("All files", "*.*")],
-            initialdir=str(Path(self.selected_path).parent)
-        )
-        if not save_path:   # user cancelled
-            return
-
-        self._save_path = save_path
-
-        self.gen_btn.configure(state="disabled")
-        self.browse_btn.configure(state="disabled")
-        self.open_btn.configure(state="disabled")
-        # clear log
-        self.log_text.configure(state="normal")
-        self.log_text.delete("0.0", "end")
-        self.log_text.configure(state="disabled")
-        # show progress bar now (hidden at startup)
-        if not self._progress_visible:
-            self.progress.pack(fill="x", pady=(0, 4), before=self.status_label)
-            self._progress_visible = True
-        # reset to blurple for fresh run
-        self.progress.configure(mode="indeterminate",
-                                progress_color=_BLURPLE, fg_color="#2a2a40")
-        self.status_var.set("Starting…")
-        self.progress.start()
-        # redirect stdout / logging → text widget
-        self._setup_redirects()
-        threading.Thread(target=self._run_thread, daemon=True).start()
-
-
-    def _run_thread(self):
-        try:
-            run_generation(self.selected_path, self._save_path)
-            self.output_path = Path(self._save_path)
-            self.root.after(0, self._on_success)
-        except Exception as e:
-            self.root.after(0, self._on_error, str(e))
-        finally:
-            self.root.after(0, self._restore_redirects)
-
-    def _on_success(self):
-        self.progress.stop()
-        self.progress.configure(mode="determinate",
-                                progress_color="#55ff99",
-                                fg_color="#1a3a1a")
-        self.progress.set(1.0)
-        sz = self.output_path.stat().st_size / 1024 / 1024
-        self.status_var.set(f"✔  Complete!  {sz:.1f} MB  →  {self.output_path.name}")
-        self._zip_sub_lbl.configure(
-            text=f"✅  HTML saved: {self.output_path.name}  ({sz:.1f} MB)",
-            text_color="#55ff99"
-        )
-        self._zip_card.configure(border_color="#33aa66")
-        self._log_tag(f"\n✔  Done!  {sz:.1f} MB → {self.output_path}\n", "success")
-        self.gen_btn.configure(state="normal")
-        self.browse_btn.configure(state="normal")
-        self.open_btn.configure(state="normal")
-
-    def _on_error(self, msg):
-        self.progress.stop()
-        self.progress.configure(mode="determinate",
-                                progress_color="#ff5555",
-                                fg_color="#3a1a1a")
-        self.progress.set(1.0)
-        self.status_var.set("✘  Error")
-        self._log_tag(f"\n✘  ERROR: {msg}\n", "error")
-        self.gen_btn.configure(state="normal")
-        self.browse_btn.configure(state="normal")
-
-    def _log_tag(self, text, tag):
-        try:
-            self.log_text.configure(state="normal")
-            self.log_text.insert("end", text, tag)
-            self.log_text.see("end")
-            self.log_text.configure(state="disabled")
-        except Exception:
-            pass
-
-    def _open_html(self):
-        if self.output_path and self.output_path.exists():
-            import webbrowser
-            webbrowser.open(str(self.output_path))
-
-    # ── stdout / log redirect ─────────────────────────────
-    def _setup_redirects(self):
-        self._old_stdout = sys.stdout
-        self._old_stderr = sys.stderr
-        sys.stdout = TextRedirector(self.log_text, self._old_stdout, "stdout",
-                                    status_var=self.status_var,
-                                    progress_ref=(self.progress, self.root))
-        sys.stderr = TextRedirector(self.log_text, self._old_stderr, "error")
-        self._log_handler = TextWidgetLogHandler(self.log_text)
-        self._log_handler.setFormatter(logging.Formatter("[%(levelname)s] %(message)s"))
-        log.addHandler(self._log_handler)
-
-    def _restore_redirects(self):
-        if self._old_stdout:
-            sys.stdout = self._old_stdout
-        if self._old_stderr:
-            sys.stderr = self._old_stderr
-        if self._log_handler:
-            log.removeHandler(self._log_handler)
-
-    # ── mainloop ──────────────────────────────────────────
-    def run(self):
-        # CustomTkinter uses DPI scaling — must account for it when positioning.
-        # This is the official approach from the CTk author (_get_window_scaling).
-        w, h = 720, 560
-        scale = self.root._get_window_scaling()
-        sw = self.root.winfo_screenwidth()
-        sh = self.root.winfo_screenheight()
-        x = int(((sw / 2) - (w / 2)) * scale)
-        y = int(((sh / 2) - (h / 2)) * scale)
-        self.root.geometry(f"{w}x{h}+{x}+{y}")
-        self.root.mainloop()
-        self._restore_redirects()
 
 
 # ─── ENTRY POINT ─────────────────────────────────────────────
@@ -6410,6 +5603,7 @@ if __name__ == "__main__":
             import customtkinter as ctk
         ctk.set_appearance_mode("dark")
         ctk.set_default_color_theme("dark-blue")
-        app = DiscordViewerGUI(ctk)
+        from viewer_gui import DiscordViewerGUI
+        app = DiscordViewerGUI(ctk, run_generation, __version__, _resource_path("icon.ico"))
         app.run()
 

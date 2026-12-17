@@ -5,14 +5,16 @@ or touches global state, so everything can be unit-tested in isolation.
 The main script feeds messages through these while it loads the package.
 """
 import json
+import math
 import re
 import time
+from bisect import bisect_left
 from datetime import datetime, timedelta, timezone
 
 # ─── TIME ──────────────────────────────────────────────────────────────
 
 _TS_RE = re.compile(
-    r'(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d))?(?:[.,]\d+)?\s*(Z|[+-]\d\d:?\d\d)?')
+    r'(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d))?(?:[.,](\d+))?\s*(Z|[+-]\d\d:?\d\d)?')
 
 
 def system_offset(utc_naive):
@@ -38,8 +40,9 @@ class Localizer:
         self.offset_fn = offset_fn or system_offset
         self._cache = {}
 
-    def to_datetime(self, ts):
-        """Local naive datetime for a timestamp, or None."""
+    @staticmethod
+    def to_utc(ts):
+        """UTC naive datetime for a timestamp, or None."""
         if not ts:
             return None
         m = _TS_RE.match(str(ts).strip().strip('"'))
@@ -47,18 +50,27 @@ class Localizer:
             return None
         try:
             dt = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)),
-                          int(m.group(4)), int(m.group(5)), int(m.group(6) or 0))
+                          int(m.group(4)), int(m.group(5)), int(m.group(6) or 0),
+                          int((m.group(7) or "").ljust(6, "0")[:6]))
         except ValueError:
             return None
-        tz = m.group(7)
+        tz = m.group(8)
         if tz and tz != "Z":
             sign = 1 if tz[0] == "+" else -1
             dt -= timedelta(seconds=sign * (int(tz[1:3]) * 3600 + int(tz[-2:]) * 60))
+        return dt
+
+    def from_utc(self, dt):
         key = (dt.year, dt.month, dt.day, dt.hour)
         off = self._cache.get(key)
         if off is None:
             off = self._cache[key] = self.offset_fn(datetime(*key))
         return dt + timedelta(seconds=off)
+
+    def to_datetime(self, ts):
+        """Local naive datetime for a timestamp, or None."""
+        dt = self.to_utc(ts)
+        return self.from_utc(dt) if dt is not None else None
 
     def __call__(self, ts):
         if not ts:
@@ -227,8 +239,9 @@ _DM_GUILD = (None, "", "0", 0)
 
 def _num(v):
     try:
-        return float(v)
-    except (TypeError, ValueError):
+        n = float(v)
+        return n if math.isfinite(n) else 0.0
+    except (TypeError, ValueError, OverflowError):
         return 0.0
 
 
@@ -236,11 +249,11 @@ def _first_ms(d, ms_keys, sec_keys):
     """First positive duration found: *_ms keys are milliseconds, the rest seconds."""
     for k in ms_keys:
         v = _num(d.get(k))
-        if v:
+        if v > 0:
             return v
     for k in sec_keys:
         v = _num(d.get(k))
-        if v:
+        if v > 0:
             return v * 1000
     return 0.0
 
@@ -258,7 +271,46 @@ def _activity_files(pkg_path):
 def _new_year():
     return {"voice_ms": 0, "sessions": 0, "longest": None, "speaking_ms": 0, "listening_ms": 0,
             "stream_ms": 0, "streams": 0, "by_guild": {}, "by_channel": {}, "dm_calls": {},
-            "events": {}, "monthly_voice_ms": [0] * 12}
+            "events": {}, "monthly_voice_ms": [0] * 12, "daily_voice_ms": {}}
+
+
+def _voice_days(localize, start, ms):
+    """Split elapsed milliseconds at local midnights, including DST changes."""
+    date_at = lambda offset: localize.from_utc(start + timedelta(milliseconds=offset)).date()
+    cursor = 0
+    last = date_at(ms - 1)
+    while cursor < ms:
+        day = date_at(cursor)
+        if day == last:
+            yield day, ms - cursor
+            return
+        low, high = cursor + 1, ms
+        while low < high:
+            middle = (low + high) // 2
+            if date_at(middle) == day:
+                low = middle + 1
+            else:
+                high = middle
+        yield day, low - cursor
+        cursor = low
+
+
+def _merge_voice_sources(disconnects, leaves):
+    # Keep one account of overlapping calls. A disjoint, identified session
+    # can fill a gap even when its event type was less common that month.
+    if sum(s["ms"] for s in disconnects) >= sum(s["ms"] for s in leaves):
+        primary, alternate = disconnects, leaves
+    else:
+        primary, alternate = leaves, disconnects
+    starts, ends = [], []
+    for session in sorted(primary, key=lambda s: s["start"]):
+        starts.append(session["start"])
+        ends.append(max(ends[-1], session["end"]) if ends else session["end"])
+    yield from primary
+    for session in alternate:
+        prior = bisect_left(starts, session["end"]) - 1
+        if session["cid"] and (prior < 0 or ends[prior] <= session["start"]):
+            yield session
 
 
 def _event_time(line, localize, latest):
@@ -282,8 +334,8 @@ def parse_activity(pkg_path, localize, progress=None, now=None):
     call), the longest session, speaking/listening split, Go Live time and
     per-year counts of COUNTED_EVENTS. Folders overlap heavily, so voice and
     stream events are de-duplicated by event_id and per-year counts take the
-    largest count seen in any single folder. Per month, voice time comes from
-    whichever of voice_disconnect / leave_voice_channel recorded more.
+    largest count seen in any single folder. For overlapping voice event
+    types, the more complete monthly source takes precedence.
     """
     files = list(_activity_files(pkg_path))
     folders = sorted({f for f, _ in files if f})
@@ -334,30 +386,32 @@ def parse_activity(pkg_path, localize, progress=None, now=None):
                     d = json.loads(line)
                 except ValueError:
                     continue
-                key = d.get("event_id") or (etype, raw_ts, d.get("channel_id"),
-                                            d.get("duration"))
-                if key in seen:
-                    dups += 1
+                if not isinstance(d, dict):
                     continue
-                seen.add(key)
-                ts = (f"{local.year:04d}-{local.month:02d}-{local.day:02d}"
-                      f"T{local.hour:02d}:{local.minute:02d}:{local.second:02d}")
                 if etype == "video_stream_ended":
                     if d.get("context") not in (None, "stream"):
                         continue          # camera, not Go Live
                     ms = _first_ms(d, ("duration_ms",), ("duration",))
-                    if 0 < ms <= _MAX_SESSION_MS:
-                        streams.append((year, int(ms)))
-                    continue
-                if d.get("context") == "stream":
+                elif d.get("context") == "stream":
                     continue              # Go Live opens its own voice connection
-                if etype == "voice_disconnect":
-                    ms = _first_ms(d, ("duration", "duration_ms", "duration_connected_ms"),
+                elif etype == "voice_disconnect":
+                    ms = _first_ms(d, ("duration_ms", "duration_connected_ms", "duration"),
                                    ("duration_connected",))
                 else:
-                    ms = _first_ms(d, ("duration", "duration_ms"), ())
-                if not 0 < ms <= _MAX_SESSION_MS:
+                    ms = _first_ms(d, ("duration_ms", "duration"), ())
+                if not 1 <= ms <= _MAX_SESSION_MS:
                     continue
+                ms = int(ms)
+                end = localize.to_utc(raw_ts.decode("ascii"))
+                key = d.get("event_id") or (etype, end, str(d.get("channel_id") or ""), ms)
+                if key in seen:
+                    dups += 1
+                    continue
+                seen.add(key)
+                if etype == "video_stream_ended":
+                    streams.append((year, ms))
+                    continue
+                ts = local.isoformat(timespec="seconds")
                 ctype = d.get("channel_type")
                 try:
                     ctype = int(ctype) if ctype is not None else None
@@ -365,41 +419,55 @@ def parse_activity(pkg_path, localize, progress=None, now=None):
                     ctype = None
                 gid = d.get("guild_id")
                 sessions.setdefault((ts[:7], etype), []).append({
-                    "ts": ts, "ms": int(ms), "cid": str(d.get("channel_id") or ""),
+                    "ts": ts, "ms": ms, "cid": str(d.get("channel_id") or ""),
+                    "start": end - timedelta(milliseconds=ms), "end": end,
                     "gid": "" if gid in _DM_GUILD else str(gid),
-                    "dm": gid in _DM_GUILD or ctype in (1, 3), "group": ctype == 3,
-                    "speak": int(_first_ms(d, ("duration_speaking_ms",), ("duration_speaking",))),
-                    "listen": int(_first_ms(d, ("duration_listening_ms",),
-                                            ("duration_listening",))),
+                    "dm": ctype in (1, 3) or (ctype not in (2, 13) and gid in _DM_GUILD),
+                    "group": ctype == 3,
+                    "speak": min(ms, int(_first_ms(d, ("duration_speaking_ms",), ("duration_speaking",)))),
+                    "listen": min(ms, int(_first_ms(d, ("duration_listening_ms",), ("duration_listening",)))),
                 })
 
     years = {}
+    voice_sessions = 0
     months = sorted({ym for ym, _ in sessions})
     for ym in months:
         a = sessions.get((ym, "voice_disconnect"), [])
         b = sessions.get((ym, "leave_voice_channel"), [])
-        chosen = a if sum(s["ms"] for s in a) >= sum(s["ms"] for s in b) else b
-        for s in chosen:
-            y = years.setdefault(ym[:4], _new_year())
-            y["voice_ms"] += s["ms"]
-            y["sessions"] += 1
-            y["monthly_voice_ms"][int(ym[5:7]) - 1] += s["ms"]
-            y["speaking_ms"] += s["speak"]
-            y["listening_ms"] += s["listen"]
-            if y["longest"] is None or s["ms"] > y["longest"]["ms"]:
-                y["longest"] = {"ms": s["ms"], "ts": s["ts"], "channel_id": s["cid"],
-                                "guild_id": s["gid"], "dm": s["dm"]}
-            if s["dm"]:
-                c = y["dm_calls"].setdefault(s["cid"], {"ms": 0, "n": 0, "group": s["group"]})
-                c["ms"] += s["ms"]
-                c["n"] += 1
-            else:
-                if s["gid"]:
-                    y["by_guild"][s["gid"]] = y["by_guild"].get(s["gid"], 0) + s["ms"]
-                if s["cid"]:
-                    c = y["by_channel"].setdefault(s["cid"], {"ms": 0, "n": 0, "gid": s["gid"]})
-                    c["ms"] += s["ms"]
+        for s in _merge_voice_sources(a, b):
+            voice_sessions += 1
+            start_local = localize.from_utc(s["start"])
+            tmin = min(tmin, start_local)
+            pieces = {}
+            for day, ms in _voice_days(localize, s["start"], s["ms"]):
+                year = str(day.year)
+                y = years.setdefault(year, _new_year())
+                iso_day = day.isoformat()
+                y["daily_voice_ms"][iso_day] = y["daily_voice_ms"].get(iso_day, 0) + ms
+                y["monthly_voice_ms"][day.month - 1] += ms
+                prior_ms, _ = pieces.get(year, (0, ""))
+                pieces[year] = (prior_ms + ms, iso_day)
+            for year, (ms, last_day) in pieces.items():
+                y = years[year]
+                y["voice_ms"] += ms
+                y["sessions"] += 1
+                y["speaking_ms"] += round(s["speak"] * ms / s["ms"])
+                y["listening_ms"] += round(s["listen"] * ms / s["ms"])
+                if y["longest"] is None or ms > y["longest"]["ms"]:
+                    ts = s["ts"] if last_day == s["ts"][:10] else last_day + "T23:59:59"
+                    y["longest"] = {"ms": ms, "ts": ts, "channel_id": s["cid"],
+                                    "guild_id": s["gid"], "dm": s["dm"]}
+                if s["dm"]:
+                    c = y["dm_calls"].setdefault(s["cid"], {"ms": 0, "n": 0, "group": s["group"]})
+                    c["ms"] += ms
                     c["n"] += 1
+                else:
+                    if s["gid"]:
+                        y["by_guild"][s["gid"]] = y["by_guild"].get(s["gid"], 0) + ms
+                    if s["cid"]:
+                        c = y["by_channel"].setdefault(s["cid"], {"ms": 0, "n": 0, "gid": s["gid"]})
+                        c["ms"] += ms
+                        c["n"] += 1
     for year, ms in streams:
         y = years.setdefault(year, _new_year())
         y["stream_ms"] += ms
@@ -416,7 +484,7 @@ def parse_activity(pkg_path, localize, progress=None, now=None):
     return {
         "folders": folders, "files": len(files), "duplicates": dups, "totals": totals,
         "range": [tmin.strftime(fmt), tmax.strftime(fmt)] if tmin else [],
-        "years": years,
+        "years": years, "voice_sessions": voice_sessions,
     }
 
 
@@ -763,10 +831,10 @@ def build_checkpoint(recap, activity, channels, *, servers_idx=None, server_chan
                         if d[:4] == py and start[5:] <= d[5:] <= end[5:]]
                 n_prev = sum(same)
                 if n_prev >= 30:
-                    # same period last year (voice by whole months: that's how it's stored)
-                    pm = (act_years.get(py) or {}).get("monthly_voice_ms") or [0] * 12
+                    voice_days = (act_years.get(py) or {}).get("daily_voice_ms", {})
+                    same_voice = [ms for day, ms in voice_days.items() if start[5:] <= day[5:] <= end[5:]]
                     prev = {"year": py, "msgs": n_prev, "active_days": sum(1 for n in same if n > 0),
-                            "voice_ms": sum(pm[int(start[5:7]) - 1:int(end[5:7])])}
+                            "voice_ms": sum(same_voice) if same_voice else None}
 
         played = []
         for g in games or ():

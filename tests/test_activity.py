@@ -122,6 +122,44 @@ class EdgeCasesTest(unittest.TestCase):
         # leave_voice_channel has more for February → it wins for that month
         self.assertEqual(act["years"]["2026"]["voice_ms"], 600000)
 
+    def test_uses_disjoint_sessions_from_both_sources(self):
+        events = [
+            ("voice_disconnect", "2026-02-05T10:00:00Z", 600000),
+            ("leave_voice_channel", "2026-02-05T10:00:01Z", 600000),
+            ("leave_voice_channel", "2026-02-06T10:00:00Z", 300000),
+        ]
+        self._write("reporting", [
+            json.dumps({"event_type": kind, "timestamp": ts, "duration_ms": ms, "channel_id": "1"})
+            for kind, ts, ms in events
+        ])
+        year = cd.parse_activity(Path(self.tmp.name), utc_loc())["years"]["2026"]
+        self.assertEqual(year["voice_ms"], 900000)
+        self.assertEqual(year["sessions"], 2)
+
+    def test_voice_time_crosses_local_new_year(self):
+        self._write("reporting", [
+            json.dumps({"event_type": "voice_disconnect", "timestamp": "2025-12-31T22:15:00Z",
+                        "duration_ms": 1800000, "guild_id": "9", "channel_id": "1"}),
+        ])
+        local = cd.Localizer(lambda moment: 7200)
+        years = cd.parse_activity(Path(self.tmp.name), local)["years"]
+        for year, day, month in [("2025", "2025-12-31", 11), ("2026", "2026-01-01", 0)]:
+            data = years[year]
+            self.assertEqual(data["voice_ms"], 900000)
+            self.assertEqual(data["daily_voice_ms"], {day: 900000})
+            self.assertEqual(data["monthly_voice_ms"][month], 900000)
+            self.assertEqual(data["by_guild"]["9"], 900000)
+            self.assertEqual(data["longest"]["ms"], 900000)
+
+    def test_nonfinite_voice_metrics_do_not_break_activity(self):
+        self._write("reporting", [
+            json.dumps({"event_type": "voice_disconnect", "timestamp": "2026-02-05T10:00:00Z",
+                        "duration_ms": 60000, "duration_speaking_ms": "nan", "duration_listening_ms": "inf"}),
+        ])
+        year = cd.parse_activity(Path(self.tmp.name), utc_loc())["years"]["2026"]
+        self.assertEqual(year["voice_ms"], 60000)
+        self.assertEqual(year["speaking_ms"] + year["listening_ms"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

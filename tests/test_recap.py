@@ -136,11 +136,16 @@ class GeneratedCheckpointTest(unittest.TestCase):
         self.assertIn("Voice Hangout", names)
         self.assertEqual(y26["groups"][0]["name"], "the squad")
 
+    def test_home_counts_recorded_sessions(self):
+        stats = json.loads(re.search(r"const STATS\s*=\s*(.*?);\n", self.html).group(1))
+        sessions = sum(year["voice"]["sessions"] for year in self.cp["data"].values() if year["voice"])
+        self.assertEqual(stats["voice"], sessions)
+
     def test_previous_year_comparison(self):
         prev = self.cp["data"]["2026"]["prev"]
         self.assertIsNotNone(prev)
         self.assertEqual(prev["year"], "2025")
-        # same period of 2025: messages, active days and voice (whole months)
+        # All of the fixture's 2025 voice time falls within the comparison.
         self.assertGreaterEqual(prev["msgs"], 30)
         self.assertTrue(0 < prev["active_days"] <= prev["msgs"])
         self.assertAlmostEqual(prev["voice_ms"] / 3600000, self.cp["data"]["2025"]["voice"]["ms"] / 3600000)
@@ -154,6 +159,21 @@ class GeneratedCheckpointTest(unittest.TestCase):
         m = re.search(r"const MILESTONES\s*=\s*(.*?);\n", self.html)
         ms = json.loads(m.group(1))
         self.assertEqual([x["n"] for x in ms], [1, 1000])
+
+
+class ComparisonCutoffTest(unittest.TestCase):
+    def test_voice_uses_matching_days_and_omits_missing_data(self):
+        recap = cd.RecapAccumulator()
+        for i in range(35):
+            add(recap, "2025-06-05T10:00:00", mid=str(i))
+        add(recap, "2026-06-05T10:00:00")
+        daily = {"2025-06-04": 3600000, "2025-06-20": 7200000}
+        activity = {"years": {"2025": {"daily_voice_ms": daily}}}
+        def compared():
+            return cd.build_checkpoint(recap, activity, [], data_end="2026-06-05")["data"]["2026"]["prev"]
+        self.assertEqual(compared()["voice_ms"], 3600000)
+        del daily["2025-06-04"]
+        self.assertIsNone(compared()["voice_ms"])
 
 
 if __name__ == "__main__":

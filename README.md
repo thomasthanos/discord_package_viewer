@@ -61,7 +61,7 @@ A full-screen, story-style recap for **every year** in your archive, inspired by
   </tr>
 </table>
 
-> **About the recap numbers:** the data package only contains *your* messages, so the Sidekick and Squad are ranked by the messages you sent in DMs plus time in DM calls (blocked users are left out). Voice hours come from the package's `Activity` folder, if you requested it; who else was in a server voice channel isn't in the package. Game hours are all-time totals.
+> **About the recap numbers:** the data package only contains *your* messages, so the Sidekick and Squad are ranked by the messages you sent in DMs plus time in DM calls (blocked users are left out). Voice hours reflect the sessions recorded in the package's `Activity` folder. The year comparison uses matching calendar dates and shows a dash when a period has no recorded voice time. Game hours are all-time totals.
 
 Open **Share** in Checkpoint (or press `S`) to export story cards, a poster, recap text or a ZIP. In browsers with WebM recording support, **Download video (WebM)** makes a silent vertical video from the story cards. Keep the tab visible until the export finishes. **Hide names** applies to the video. Video export is disabled while reduced motion is enabled.
 
@@ -117,8 +117,8 @@ Open **Share** in Checkpoint (or press `S`) to export story cards, a poster, rec
 ## 🚀 Getting started
 
 1. **Request your data** in Discord: *User Settings → Data & Privacy → Request all of my data*. Tick **Messages** (and **Activity** if you want voice hours in the Checkpoint). Discord emails you a ZIP within a few days.
-2. **Download** `generate_discord_viewer.exe` from the [latest release](https://github.com/thomasthanos/discord_package_viewer/releases/latest), double-click it and pick the ZIP.
-3. **Open** the generated `discord_viewer.html` in any browser. That's it — the file is self-contained.
+2. **Download** `generate_discord_viewer.exe` from the [latest release](https://github.com/thomasthanos/discord_package_viewer/releases/latest), double-click it and choose the ZIP. Select **Create viewer** and pick where to save the HTML. **Details** shows the generation log.
+3. When the viewer is ready, select **Open viewer** to launch the standalone HTML in your browser, or **Open folder** to find the file.
 
 <details>
 <summary><b>Run from source instead (Windows, macOS, Linux)</b></summary>

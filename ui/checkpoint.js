@@ -48,8 +48,8 @@
       p_steady: 'Σταθερή αξία', pd_steady: 'Ήσουν εδώ {n} μέρες, σταθερά και χωρίς υπερβολές.',
       tr_emoji: 'Λάτρης των emoji', tr_links: 'Μοιράζει links', tr_curious: 'Περίεργος', tr_loud: 'ΜΕ ΚΕΦΑΛΑΙΑ',
       tr_streak: 'Ακατάπαυστος',
-      s_voice_t: 'Voice', s_voice_k: 'Στο voice πέρασες', hours: 'ώρες',
-      voice_days: 'δηλαδή {n} ολόκληρες μέρες', sessions: 'συνδέσεις',
+      s_voice_t: 'Voice', s_voice_k: 'Καταγεγραμμένος χρόνος σε voice', hours: 'ώρες',
+      voice_days: 'ισοδυναμεί με {n} μέρες', sessions: 'συνδέσεις',
       longest_call: 'μεγαλύτερη κλήση', dm_calls: 'σε κλήσεις DM', server_voice: 'σε κανάλια server',
       golive: 'σε Go Live', talked: 'Μίλησες', listened: 'Άκουγες',
       dur_hm: '{h} ώ {m} λ', dur_h: '{h} ώρες', dur_m: '{m} λεπτά',
@@ -143,8 +143,8 @@
       p_steady: 'Steady Regular', pd_steady: 'You were around on {n} days — steady and reliable.',
       tr_emoji: 'Emoji lover', tr_links: 'Link sharer', tr_curious: 'Curious', tr_loud: 'ALL CAPS',
       tr_streak: 'Unstoppable',
-      s_voice_t: 'Voice', s_voice_k: 'In voice you spent', hours: 'hours',
-      voice_days: 'that’s {n} full days', sessions: 'voice sessions',
+      s_voice_t: 'Voice', s_voice_k: 'Recorded time in voice', hours: 'hours',
+      voice_days: 'equivalent to {n} days', sessions: 'voice sessions',
       longest_call: 'longest call', dm_calls: 'in DM calls', server_voice: 'in server channels',
       golive: 'streaming (Go Live)', talked: 'Talked', listened: 'Listened',
       dur_hm: '{h}h {m}m', dur_h: '{h}h', dur_m: '{m} min',
@@ -229,8 +229,12 @@
   const loc = () => (lang() === 'el' ? 'el-GR' : 'en-GB');
   const nf = n => Math.round(Number(n) || 0).toLocaleString(loc());
   const nf1 = n => (Math.round((Number(n) || 0) * 10) / 10).toLocaleString(loc());
-  const hrs = ms => { const h = (ms || 0) / 3600000; return h >= 100 ? nf(h) : nf1(h); };
+  const hrs = ms => {
+    const h = (ms || 0) / 3600000;
+    return h > 0 && h < 0.05 ? '< ' + nf1(0.1) : nf1(h);
+  };
   function dur(ms) {
+    if (ms > 0 && ms < 60000) return tx('dur_m', { m: '< 1' });
     const m = Math.round((ms || 0) / 60000), h = Math.floor(m / 60), mm = m % 60;
     if (h && mm) return tx('dur_hm', { h, m: mm });
     return h ? tx('dur_h', { h }) : tx('dur_m', { m: mm });
@@ -814,11 +818,13 @@
   }
   // Year vs year: the same period last year (from the generator), plus what changed.
   function versusRows(y) {
-    const pv = y.prev, vb = y.voice ? y.voice.ms : 0;
-    return [[tx('messages'), pv.msgs, y.msgs, 0], [tx('active_days'), pv.active_days || 0, y.active_days || 0, 0],
-      pv.voice_ms || vb ? [tx('in_voice'), (pv.voice_ms || 0) / 3600000, vb / 3600000, 1] : null].filter(Boolean)
-      .map(([l, a, b, dec]) => ({ l, a, b, dec, d: a ? Math.round(((b - a) / a) * 100) : null }));
+    const pv = y.prev, va = pv.voice_ms || null, vb = y.voice?.ms || null;
+    return [[tx('messages'), pv.msgs, y.msgs], [tx('active_days'), pv.active_days || 0, y.active_days || 0],
+      va || vb ? [tx('in_voice'), va, vb, true] : null].filter(Boolean)
+      .map(([l, a, b, voice]) => ({ l, a, b, voice, d: a && b != null ? Math.round(((b - a) / a) * 100) : null }));
   }
+  const versusValue = (row, value) => value == null ? '—' : row.voice ? hrs(value) : nf(value);
+  const versusPartial = y => y.partial || (y.range && y.range[0].slice(5) !== '01-01');
   function versusChanges(y, py, name) {
     const out = [], a = (py.people || [])[0], b = (y.people || [])[0];
     if (a && b) out.push(a.id === b.id ? ['🤝', tx('cmp_side_same'), name(b)] : ['🤝', tx('cmp_side_new'), name(a) + '  →  ' + name(b)]);
@@ -900,7 +906,7 @@
           `<div class="cp-split"><i style="width:${a}%"></i><i style="width:${b}%"></i></div></div>`;
         const row = (k, val, small) => `<div><dt>${k}</dt><dd>${val}${small ? `<small>${small}</small>` : ''}</dd></div>`;
         return `<div ${A(0, 'cp-lead')}>${t('s_voice_k')}</div>` +
-          `<div ${A(80, 'cp-big')} data-count="${(v.ms / 3600000).toFixed(1)}" data-dec="${v.ms < 36000000 ? 1 : 0}">0</div>` +
+          `<div ${A(80, 'cp-big')}>${E(hrs(v.ms))}</div>` +
           `<div ${A(160, 'cp-unit')}>${t('hours')}</div>` +
           (v.ms >= 86400000 ? `<div ${A(240, 'cp-sub')}>${t('voice_days', { n: nf1(v.ms / 86400000) })}</div>` : '') +
           `<div class="cp-splits">` +
@@ -1015,11 +1021,11 @@
         return `<div class="cp-vs-page" tabindex="0"><div ${A(0, 'cp-lead')}>${t('s_cmp_k', { y: y.prev.year })}</div>` +
           `<div ${A(80, 'cp-vs-head')}><span>${E(y.prev.year)}</span><i aria-hidden="true"></i><b>${E(y.year)}</b></div>` +
           `<div class="cp-vs">${rows.map((r, i) => `<div ${A(240 + i * 120, 'cp-vs-row')}>` +
-            `<span class="a" data-count="${r.a.toFixed(r.dec)}" data-dec="${r.dec}">0</span>` +
+            `<span class="a">${E(versusValue(r, r.a))}</span>` +
             `<span class="l">${r.l}${r.d !== null ? `<em class="${r.d >= 0 ? 'up' : 'down'}">${r.d >= 0 ? '▲' : '▼'} ${Math.abs(r.d)}%</em>` : ''}</span>` +
-            `<span class="b" data-count="${r.b.toFixed(r.dec)}" data-dec="${r.dec}">0</span></div>`).join('')}</div>` +
+            `<span class="b">${E(versusValue(r, r.b))}</span></div>`).join('')}</div>` +
           `<div class="cp-vs-chg">${chg.map((c, i) => `<div ${A(720 + i * 110)}><span class="cp-vs-icon" aria-hidden="true">${c[0]}</span><div><small>${c[1]}</small><b>${c[2]}</b></div></div>`).join('')}</div>` +
-          (y.partial ? `<div ${A(1150, 'cp-note')}>${t('cmp_same', { d: dayMonth(y) })}</div>` : '') + '</div>';
+          (versusPartial(y) ? `<div ${A(1150, 'cp-note')}>${t('cmp_same', { d: dayMonth(y) })}</div>` : '') + '</div>';
       } });
     // 13 ─ summary / share card
     L.push({ key: 'summary', theme: 'summary', dur: Infinity, title: () => tx('s_sum_t'),
@@ -1544,9 +1550,8 @@
       k.y += 240;
       c.fillStyle = 'rgba(240,237,228,.5)'; c.fillRect(80, k.y, 920, 3);
       versusRows(y).forEach(r => {
-        const fmt = v => (r.dec ? nf1(v) : nf(v));
-        c.fillStyle = SOFT; c.font = CD(800, 84); c.fillText(fmt(r.a), 80, k.y + 108, 290);
-        c.textAlign = 'right'; c.fillStyle = PAPER; c.font = CD(900, 100); c.fillText(fmt(r.b), 1000, k.y + 112, 290);
+        c.fillStyle = SOFT; c.font = CD(800, 84); c.fillText(versusValue(r, r.a), 80, k.y + 108, 290);
+        c.textAlign = 'right'; c.fillStyle = PAPER; c.font = CD(900, 100); c.fillText(versusValue(r, r.b), 1000, k.y + 112, 290);
         c.textAlign = 'center'; c.fillStyle = SOFT; c.font = CF(600, 32); c.fillText(fitText(c, r.l, 340), 540, k.y + 64);
         if (r.d !== null) {
           const t2 = `${r.d >= 0 ? '▲' : '▼'} ${Math.abs(r.d)}%`; c.font = CM(700, 28);
@@ -1568,7 +1573,7 @@
         c.fillStyle = PAPER; c.font = CF(700, 36); c.fillText(fitText(c, txt, 770), 196, k.y + 90);
         k.y += 132;
       });
-      if (y.partial) { c.fillStyle = 'rgba(240,237,228,.55)'; c.font = CF(500, 28); c.fillText(fitText(c, tx('cmp_same', { d: dayMonth(y) }), 920), 80, Math.min(k.y + 30, 1790)); }
+      if (versusPartial(y)) { c.fillStyle = 'rgba(240,237,228,.55)'; c.font = CF(500, 28); c.fillText(fitText(c, tx('cmp_same', { d: dayMonth(y) }), 920), 80, Math.min(k.y + 30, 1790)); }
     } };
     if (facts.length >= 2) D.push({ key: 'fun', ink: 'fun', draw: k => {
       const c = k.c, mn = (y.mentions || [])[0];
