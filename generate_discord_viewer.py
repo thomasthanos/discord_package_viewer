@@ -1088,10 +1088,16 @@ let contentHtml = linkify(raw);
 <meta name="generator" content="Discord Archive Viewer {__version__}">
 <title>Discord Archive · {user.get('global_name','')}</title>
 <link rel="icon" type="image/x-icon" href="{ICO_B64}">
+<script>
+try {{
+  if (localStorage.getItem('dv-theme') === 'paper') document.documentElement.dataset.theme = 'paper';
+}} catch (e) {{}}
+</script>
 {FONTS_TAG}
 {CHART_TAG}
 <style>
-:root{{
+:root,.cp{{
+  color-scheme:dark;
   /* ── Surfaces: graphite, darkest at the edges of the app ── */
   --bg0:#0e0f11; --bg1:#131416; --bg2:#17181b; --bg3:#1d1e22; --bg4:#25262b; --bg5:#2f3036;
   --float:#222328;
@@ -1122,6 +1128,22 @@ let contentHtml = linkify(raw);
   --ease-spring:cubic-bezier(.3,1.35,.55,1);
   --ease-io:cubic-bezier(.6,0,.3,1);
   --t1:.12s; --t2:.18s; --t3:.26s; --t4:.42s;
+}}
+
+:root[data-theme="paper"]{{
+  color-scheme:light;
+  --bg0:#ebe6da; --bg1:#f4efe4; --bg2:#fbf8ef; --bg3:#f1ece0; --bg4:#e8e1d3; --bg5:#dcd3c1;
+  --float:#fdfaf2;
+  --text:#27241f; --text2:#494439; --muted:#655e51; --faint:#70695c;
+  --line:rgba(48,39,23,.14); --line2:rgba(48,39,23,.23); --line3:rgba(48,39,23,.38);
+  --accent:#3f548d; --accent-ink:#364d87; --accent-wash:rgba(63,84,141,.13);
+  --green:#226344; --gold:#78530d; --red:#a13240; --search-hit:#efd28d;
+  --ink-msg:#405386; --ink-days:#884722; --ink-time:#305782; --ink-voice:#226344;
+  --ink-people:#78530d; --ink-crew:#974054; --ink-server:#225d69; --ink-emoji:#735509;
+  --ink-games:#4a641c; --ink-fun:#764381;
+  --focus:#364d87;
+  --elev1:0 1px 0 rgba(48,39,23,.12);
+  --elev2:0 18px 40px -12px rgba(48,39,23,.35),0 2px 8px rgba(48,39,23,.14);
 }}
 
 /* ── Shared motion (used by the viewer, ui/enhance.css and ui/checkpoint.css) ── */
@@ -1160,20 +1182,19 @@ a:hover{{text-decoration:underline;text-underline-offset:2px}}
 /* ── Discord markdown ── */
 .spoiler{{background:var(--bg5);color:transparent;padding:0 4px 1px;border-radius:3px;cursor:pointer;transition:background var(--t2),color var(--t2)}}
 .spoiler.revealed,.spoiler:hover{{background:var(--bg4);color:inherit}}
-code{{font-family:var(--mono);font-size:.88em;background:var(--bg4);border:1px solid var(--line);padding:1px 5px;border-radius:4px;color:#dcdad3}}
+code{{font-family:var(--mono);font-size:.88em;background:var(--bg4);border:1px solid var(--line);padding:1px 5px;border-radius:4px;color:var(--text)}}
 pre{{
   max-width:1000px;margin:8px 0;padding:12px 14px;overflow-x:auto;
   background:var(--bg1)!important;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:var(--r);
-  font-family:var(--mono);font-size:14px;line-height:1.5;color:#dcdad3;
+  font-family:var(--mono);font-size:14px;line-height:1.5;color:var(--text);
 }}
 pre code{{background:none;border:0;padding:0}}
-.code-fix{{color:#f0565a!important}}
-.code-diff,.code-diff .plus{{color:#3ecf8e!important}}
-.code-diff .minus{{color:#f0565a!important}}
-.code-yaml,.code-yml{{color:#38c6d9!important}}
-.code-http{{color:#ffb35c!important}}
-.code-ini{{color:#f5b83d!important}}
-.code-css{{color:#a3aaff!important}}
+.code-fix,.code-diff .minus{{color:var(--red)!important}}
+.code-diff,.code-diff .plus{{color:var(--green)!important}}
+.code-yaml,.code-yml{{color:var(--ink-server)!important}}
+.code-http{{color:var(--ink-days)!important}}
+.code-ini{{color:var(--ink-people)!important}}
+.code-css{{color:var(--ink-msg)!important}}
 
 /* ── Layout ── */
 #app{{position:relative;z-index:1;display:flex;height:100vh;overflow:hidden}}
@@ -1524,7 +1545,7 @@ button.hdr-cnt:hover{{background:var(--bg4);border-color:var(--line2)}}
 }}
 .srch-nav-btn:hover,.srch-close-btn:hover{{color:var(--text);background:var(--bg4);border-color:var(--line)}}
 mark.hl{{background:var(--hl);color:inherit;border-radius:2px;padding:0 1px;box-shadow:0 1px 0 rgba(245,184,61,.6)}}
-mark.hl.cur{{background:var(--gold);color:#1a1405;box-shadow:none}}
+mark.hl.cur{{background:var(--search-hit,var(--gold));color:#1a1405;box-shadow:none}}
 
 /* ── Media panel ── */
 #media-panel{{
@@ -1670,7 +1691,7 @@ mark.hl.cur{{background:var(--gold);color:#1a1405;box-shadow:none}}
 /* mentions */
 .mention{{display:inline;padding:0 3px;border-radius:3px;cursor:default;font-weight:600;font-size:.95em;color:var(--accent-ink);background:var(--accent-wash)}}
 .mention-ch{{color:var(--ink-server);background:rgba(56,198,217,.12)}}
-.mention-role{{color:#c9cdff;background:rgba(88,101,242,.22)}}
+.mention-role{{color:var(--accent-ink);background:var(--accent-wash)}}
 
 /* attachments: one frame for images, GIFs, videos and embeds */
 .att-img,.att-gif-wrap,.att-video-wrap,.att-tenor{{
@@ -1834,7 +1855,7 @@ mark.hl.cur{{background:var(--gold);color:#1a1405;box-shadow:none}}
 /* settings */
 #settings-modal{{display:none;z-index:9999}}
 #settings-modal.open{{display:flex}}
-.settings-panel{{width:90%;min-width:320px;max-width:420px}}
+.settings-panel{{width:calc(100% - 24px);max-width:420px}}
 .settings-header{{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);font-size:16px;font-weight:700}}
 .settings-close,.srvd-close{{
   width:30px;height:30px;display:grid;place-items:center;line-height:1;
@@ -1842,15 +1863,16 @@ mark.hl.cur{{background:var(--gold);color:#1a1405;box-shadow:none}}
 }}
 .settings-close:hover,.srvd-close:hover{{color:var(--text);background:var(--bg4)}}
 .settings-body{{padding:20px}}
-.settings-row{{display:flex;align-items:center;justify-content:space-between;gap:16px}}
+.settings-row{{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px}}
+.settings-row + .settings-row{{margin-top:16px}}
 .settings-label{{font-size:14px;font-weight:600}}
-.lang-options{{display:flex;gap:6px}}
-.lang-opt{{
+.settings-options{{display:flex;gap:6px;flex-wrap:wrap}}
+.settings-opt{{
   padding:7px 12px;font-size:13px;font-weight:600;color:var(--text2);
   background:transparent;border:1px solid var(--line2);border-radius:var(--r);transition:background-color var(--t1),border-color var(--t1),color var(--t1);
 }}
-.lang-opt:hover{{background:var(--bg4);color:var(--text)}}
-.lang-opt.active{{color:var(--text);background:var(--accent-wash);border-color:var(--accent)}}
+.settings-opt:hover{{background:var(--bg4);color:var(--text)}}
+.settings-opt.active{{color:var(--text);background:var(--accent-wash);border-color:var(--accent)}}
 .settings-ver{{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);text-align:center;font:400 11px var(--mono);color:var(--muted)}}
 
 /* server icons + server detail */
@@ -3520,11 +3542,7 @@ const _CHART_DEFAULTS = {{
   plugins: {{
     legend: {{ display: false }},
     tooltip: {{
-      backgroundColor: '#222328',
-      borderColor: 'rgba(236,234,228,0.13)',
       borderWidth: 1,
-      titleColor: '#eceae4',
-      bodyColor: '#b8b6ae',
       titleFont: {{ family: "'JetBrains Mono',monospace", size: 11, weight: '500' }},
       bodyFont: {{ family: "'Sofia Sans',sans-serif", size: 13 }},
       padding: {{ top:10, bottom:10, left:14, right:14 }},
@@ -3540,7 +3558,6 @@ const _CHART_DEFAULTS = {{
     x: {{
       grid: {{ display: false, drawBorder: false }},
       ticks: {{
-        color: '#6d6b65',
         font: {{ family: "'JetBrains Mono',monospace", size: 9 }},
         maxRotation: 0,
         autoSkip: true,
@@ -3550,11 +3567,9 @@ const _CHART_DEFAULTS = {{
     }},
     y: {{
       grid: {{
-        color: 'rgba(236,234,228,0.06)',
         drawBorder: false,
       }},
       ticks: {{
-        color: '#6d6b65',
         font: {{ family: "'JetBrains Mono',monospace", size: 9 }},
         callback: v => fmt(v),
         maxTicksLimit: 4
@@ -3650,9 +3665,13 @@ function drawActivity() {{
 
   const ctx2d = cv.getContext('2d');
   const h = cv.offsetHeight || 150;
+  const styles = getComputedStyle(cv);
+  const ink = name => styles.getPropertyValue(name).trim();
+  const accent = ink('--accent-ink');
   const grad = ctx2d.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0,   'rgba(163,170,255,0.22)');
-  grad.addColorStop(1,   'rgba(163,170,255,0.00)');
+  grad.addColorStop(0, ink('--accent-wash'));
+  grad.addColorStop(1, 'transparent');
+  const defaults = _CHART_DEFAULTS, axes = defaults.scales;
 
   _charts['activity'] = new Chart(cv, {{
     type: 'line',
@@ -3662,31 +3681,41 @@ function drawActivity() {{
         data,
         tension: 0.32,
         borderWidth: 1.75,
-        borderColor: '#a3aaff',
+        borderColor: accent,
         backgroundColor: grad,
         fill: true,
         pointRadius: 0,
         pointHoverRadius: 5,
-        pointHoverBackgroundColor: '#fff',
-        pointHoverBorderColor: '#a3aaff',
+        pointHoverBackgroundColor: ink('--bg2'),
+        pointHoverBorderColor: accent,
         pointHoverBorderWidth: 2,
         pointHitRadius: 12,
       }}]
     }},
     options: {{
-      ..._CHART_DEFAULTS,
-      interaction: {{
-        mode: 'index',
-        intersect: false,
+      ...defaults,
+      plugins: {{
+        ...defaults.plugins,
+        tooltip: {{
+          ...defaults.plugins.tooltip,
+          backgroundColor: ink('--float'),
+          borderColor: ink('--line2'),
+          titleColor: ink('--text'),
+          bodyColor: ink('--text2')
+        }}
       }},
       scales: {{
-        ..._CHART_DEFAULTS.scales,
         x: {{
-          ..._CHART_DEFAULTS.scales.x,
+          ...axes.x,
           ticks: {{
-            ..._CHART_DEFAULTS.scales.x.ticks,
+            ...axes.x.ticks, color: ink('--muted'),
             callback: (v, i) => i % skip === 0 ? labels[i] : ''
           }}
+        }},
+        y: {{
+          ...axes.y,
+          grid: {{ ...axes.y.grid, color: ink('--line') }},
+          ticks: {{ ...axes.y.ticks, color: ink('--muted') }}
         }}
       }}
     }}
@@ -4210,7 +4239,7 @@ function parseDiscordMarkdown(text) {{
   text = text.replace(/~~(.+?)~~/g, '<del>$1</del>');
 
   // 5. Blockquote
-  text = text.replace(/^> (.+)$/gm, '<blockquote style="border-left:4px solid #5865f2;padding-left:12px;color:#b9bbbe;margin:6px 0;">$1</blockquote>');
+  text = text.replace(/^> (.+)$/gm, '<blockquote style="border-left:4px solid var(--accent);padding-left:12px;color:var(--text2);margin:6px 0;">$1</blockquote>');
 
   return text;
 }}
@@ -4330,7 +4359,7 @@ function buildQuests() {{
       <div class="quest-dot ${{q.done ? 'done' : 'pend'}}"></div>
       <div class="quest-date">${{q.enrolled}}</div>
       <div class="quest-id">Quest ${{q.quest_id}}</div>
-      ${{q.done ? `<div class="session-mfa" style="background:rgba(35,165,89,.2);color:#7ee8a2">✓ ${{q.completed.slice(0,10)}}</div>` : '<div class="quest-pct">pending</div>'}}`;
+      ${{q.done ? `<div class="session-mfa" style="background:rgba(35,165,89,.16)">✓ ${{q.completed.slice(0,10)}}</div>` : '<div class="quest-pct">pending</div>'}}`;
     el.appendChild(row);
   }});
 }}
@@ -4692,6 +4721,9 @@ const I18N = {{
     'toast-name-copied': 'Όνομα αντιγράφηκε: ',
     'settings-title': 'Ρυθμίσεις',
     'settings-lang':  'Γλώσσα',
+    'settings-theme': 'Εμφάνιση',
+    'theme-graphite': 'Γραφίτης',
+    'theme-paper': 'Χαρτί',
   }},
   en: {{
     'sec-servers':     '🏆 Top Servers',
@@ -4728,6 +4760,9 @@ const I18N = {{
     'toast-name-copied': 'Name copied: ',
     'settings-title': 'Settings',
     'settings-lang':  'Language',
+    'settings-theme': 'Appearance',
+    'theme-graphite': 'Graphite',
+    'theme-paper': 'Paper',
   }}
 }};
 
@@ -4819,6 +4854,7 @@ function applyI18n() {{
 }}
 
 function openSettings() {{
+  updateThemeControls();
   document.getElementById('settings-modal').classList.add('open');
 }}
 function closeSettings() {{
@@ -4831,6 +4867,21 @@ function setLang(lang) {{
     b.classList.toggle('active', b.getAttribute('data-lang') === lang);
   }});
   applyI18n();
+}}
+function updateThemeControls() {{
+  const theme = document.documentElement.dataset.theme || 'graphite';
+  document.querySelectorAll('.theme-opt').forEach(button => {{
+    const active = button.dataset.theme === theme;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }});
+}}
+function setTheme(theme) {{
+  if (theme !== 'paper' && theme !== 'graphite') return;
+  document.documentElement.dataset.theme = theme;
+  try {{ localStorage.setItem('dv-theme', theme); }} catch (e) {{}}
+  updateThemeControls();
+  if (_charts.activity) drawActivity();
 }}
 
 // ── EXPIRED / 404 ATTACHMENT HANDLER ───────────────────────
@@ -5153,9 +5204,16 @@ window.addEventListener('load', function() {{
     <div class="settings-body">
       <div class="settings-row">
         <div class="settings-label" data-i18n="settings-lang">Γλώσσα</div>
-        <div class="lang-options">
-          <button class="lang-opt" data-lang="el" onclick="setLang('el')">🇬🇷 Ελληνικά</button>
-          <button class="lang-opt active" data-lang="en" onclick="setLang('en')">🇬🇧 English</button>
+        <div class="settings-options">
+          <button class="settings-opt lang-opt" data-lang="el" onclick="setLang('el')">🇬🇷 Ελληνικά</button>
+          <button class="settings-opt lang-opt active" data-lang="en" onclick="setLang('en')">🇬🇧 English</button>
+        </div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-label" id="settings-theme-label" data-i18n="settings-theme">Εμφάνιση</div>
+        <div class="settings-options" role="group" aria-labelledby="settings-theme-label">
+          <button class="settings-opt theme-opt" type="button" data-theme="graphite" data-i18n="theme-graphite" onclick="setTheme('graphite')">Γραφίτης</button>
+          <button class="settings-opt theme-opt" type="button" data-theme="paper" data-i18n="theme-paper" onclick="setTheme('paper')">Χαρτί</button>
         </div>
       </div>
       <div class="settings-ver">Discord Archive Viewer · v{__version__}</div>

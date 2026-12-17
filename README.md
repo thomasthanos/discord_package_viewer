@@ -63,6 +63,8 @@ A full-screen, story-style recap for **every year** in your archive, inspired by
 
 > **About the recap numbers:** the data package only contains *your* messages, so the Sidekick and Squad are ranked by the messages you sent in DMs plus time in DM calls (blocked users are left out). Voice hours come from the package's `Activity` folder, if you requested it; who else was in a server voice channel isn't in the package. Game hours are all-time totals.
 
+Open **Share** in Checkpoint (or press `S`) to export story cards, a poster, recap text or a ZIP. In browsers with WebM recording support, **Download video (WebM)** makes a silent vertical video from the story cards. Keep the tab visible until the export finishes. **Hide names** applies to the video. Video export is disabled while reduced motion is enabled.
+
 <br>
 
 ## 📅 Home, chat & everything else
@@ -104,6 +106,7 @@ A full-screen, story-style recap for **every year** in your archive, inspired by
 - **Custom right-click menu & tooltips** - copy a message, its ID or Discord link, open it in Discord, open/copy links and images, copy channel and server IDs, control the Checkpoint
 - **Friendly "unavailable" cards** - deleted Tenor GIFs and expired Discord attachment links show a clear card with a retry link
 - **Greek & English** - switch in ⚙️ Settings; your choice is remembered
+- **Graphite & Paper** - choose your viewer theme in ⚙️ Settings under **Appearance**. The viewer remembers your choice.
 
 <br>
 

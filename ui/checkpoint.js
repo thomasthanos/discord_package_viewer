@@ -16,7 +16,8 @@
   const PKR = (typeof POKER !== 'undefined' && POKER) || {};
   const EMO_IMG = (typeof EMOJI_IMG !== 'undefined' && EMOJI_IMG) || {};   // emoji id → data URI
   const SRV_IMG = (typeof SERVER_ICONS !== 'undefined' && SERVER_ICONS) || {};
-  const RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const RM = motionPreference.matches;
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const CH = {};
@@ -88,6 +89,14 @@
       sh_making: 'Ετοιμάζω τις κάρτες… {i}/{n}', sh_ready: '{n} εικόνες έτοιμες. Πάτα μία για να την κατεβάσεις.',
       sh_native: 'Κοινοποίηση…', sh_poster_copy: 'Αντιγραφή αφίσας', sh_poster_save: 'Λήψη αφίσας',
       sh_zip: 'Λήψη όλων (ZIP)', sh_text: 'Αντιγραφή κειμένου', sh_card_dl: 'Λήψη εικόνας',
+      sh_video: 'Λήψη βίντεο (WebM)', sh_video_cancel: 'Ακύρωση βίντεο',
+      sh_video_prep: 'Προετοιμασία βίντεο…',
+      sh_video_progress: 'Δημιουργία βίντεο… {p}%. Κράτησε ανοιχτή αυτή την καρτέλα.',
+      sh_video_saved: 'Το βίντεο είναι έτοιμο για λήψη.',
+      sh_video_cancelled: 'Η δημιουργία του βίντεο ακυρώθηκε.',
+      sh_video_hidden: 'Η δημιουργία σταμάτησε όταν άλλαξες καρτέλα. Μπορείς να ξεκινήσεις ξανά.',
+      sh_video_motion: 'Η εξαγωγή βίντεο είναι ανενεργή όταν έχεις επιλέξει μειωμένη κίνηση.',
+      sh_video_fail: 'Δεν δημιουργήθηκε το βίντεο. Δοκίμασε ξανά.',
       sh_note: 'Οι εικόνες έχουν μόνο νούμερα και ονόματα, κανένα κείμενο από τα μηνύματά σου.',
       sh_text_copied: 'Το κείμενο αντιγράφηκε. Κάνε επικόλληση στο Discord.',
       sh_poster_copied: 'Η αφίσα αντιγράφηκε. Κάνε επικόλληση στο Discord.',
@@ -174,6 +183,14 @@
       sh_making: 'Making the cards… {i}/{n}', sh_ready: '{n} images ready. Click one to download it.',
       sh_native: 'Share…', sh_poster_copy: 'Copy poster', sh_poster_save: 'Download poster',
       sh_zip: 'Download all (ZIP)', sh_text: 'Copy text', sh_card_dl: 'Download image',
+      sh_video: 'Download video (WebM)', sh_video_cancel: 'Cancel video',
+      sh_video_prep: 'Preparing video…',
+      sh_video_progress: 'Making video… {p}%. Keep this tab open.',
+      sh_video_saved: 'Your video is ready to download.',
+      sh_video_cancelled: 'Video export cancelled.',
+      sh_video_hidden: 'Export stopped when you switched tabs. You can start it again.',
+      sh_video_motion: 'Video export is disabled while reduced motion is enabled.',
+      sh_video_fail: 'The video couldn’t be created. Try again.',
       sh_note: 'The images hold numbers and names only, never the text of your messages.',
       sh_text_copied: 'Text copied. Paste it into Discord.',
       sh_poster_copied: 'Poster copied. Paste it into Discord.',
@@ -742,6 +759,7 @@
       return;
     }
     if (sheetOpen() || tag === 'SELECT' || tag === 'INPUT') return;
+    if (e.target.closest?.('.cp-vs-page') && (e.key === 'PageDown' || e.key === 'PageUp')) return;
     if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openSheet(); return; }
     if (e.key === 'Enter' && tag !== 'BUTTON') {
       const a = e.target.closest && e.target.closest('[data-act]');
@@ -994,21 +1012,21 @@
     if (pyd) L.push({ key: 'versus', theme: 'versus', dur: 9500, title: () => tx('s_cmp_t'),
       html: () => {
         const rows = versusRows(y), chg = versusChanges(y, pyd, o => E(nameOf(o)));
-        return `<div ${A(0, 'cp-lead')}>${t('s_cmp_k', { y: y.prev.year })}</div>` +
+        return `<div class="cp-vs-page" tabindex="0"><div ${A(0, 'cp-lead')}>${t('s_cmp_k', { y: y.prev.year })}</div>` +
           `<div ${A(80, 'cp-vs-head')}><span>${E(y.prev.year)}</span><i aria-hidden="true"></i><b>${E(y.year)}</b></div>` +
           `<div class="cp-vs">${rows.map((r, i) => `<div ${A(240 + i * 120, 'cp-vs-row')}>` +
             `<span class="a" data-count="${r.a.toFixed(r.dec)}" data-dec="${r.dec}">0</span>` +
             `<span class="l">${r.l}${r.d !== null ? `<em class="${r.d >= 0 ? 'up' : 'down'}">${r.d >= 0 ? '▲' : '▼'} ${Math.abs(r.d)}%</em>` : ''}</span>` +
             `<span class="b" data-count="${r.b.toFixed(r.dec)}" data-dec="${r.dec}">0</span></div>`).join('')}</div>` +
-          `<div class="cp-vs-chg">${chg.map((c, i) => `<div ${A(720 + i * 110)}><span>${c[0]}</span><div><small>${c[1]}</small><b>${c[2]}</b></div></div>`).join('')}</div>` +
-          (y.partial ? `<div ${A(1150, 'cp-note')}>${t('cmp_same', { d: dayMonth(y) })}</div>` : '');
+          `<div class="cp-vs-chg">${chg.map((c, i) => `<div ${A(720 + i * 110)}><span class="cp-vs-icon" aria-hidden="true">${c[0]}</span><div><small>${c[1]}</small><b>${c[2]}</b></div></div>`).join('')}</div>` +
+          (y.partial ? `<div ${A(1150, 'cp-note')}>${t('cmp_same', { d: dayMonth(y) })}</div>` : '') + '</div>';
       } });
     // 13 ─ summary / share card
     L.push({ key: 'summary', theme: 'summary', dur: Infinity, title: () => tx('s_sum_t'),
       html: () => `<div ${A(0, 'cp-lead')}>${t('s_sum_k', { y: y.year })}</div>` +
         `<div ${A(100, 'cp-share')}><img class="cp-share-img" id="cp-share-img" alt="${t('share_alt', { y: y.year })}">` +
-        `<div class="cp-actions"><button class="cp-act primary" type="button" data-act="save">${t('save_png')}</button>` +
-        (canCopy() ? `<button class="cp-act" type="button" data-act="copy">${t('copy_img')}</button>` : '') +
+        `<div class="cp-actions"><button class="cp-act primary" type="button" data-act="save" disabled>${t('save_png')}</button>` +
+        (canCopy() ? `<button class="cp-act" type="button" data-act="copy" disabled>${t('copy_img')}</button>` : '') +
         `<button class="cp-act" type="button" data-act="share">${t('share_all')}…</button>` +
         `<button class="cp-act" type="button" data-act="replay">↺ ${t('replay')}</button></div>` +
         `<label class="cp-toggle"><input type="checkbox" data-act="hide"${S.shareHide ? ' checked' : ''}> ${t('hide_names')}</label></div>`,
@@ -1199,14 +1217,22 @@
     c.textAlign = 'left';
     return cv;
   }
+  let summaryRender = 0;
   async function renderShare(y) {
-    const img = $('#cp-share-img');
+    const slide = S.el;
+    const img = slide && $('#cp-share-img', slide);
     if (!img) return;
+    const job = ++summaryRender;
+    const buttons = $$('[data-act="save"], [data-act="copy"]', slide);
+    buttons.forEach(button => { button.disabled = true; });
+    if (S.shareUrl) URL.revokeObjectURL(S.shareUrl);
+    S.shareUrl = ''; S.shareBlob = null;
+    img.removeAttribute('src');
     try {
       const b = await toBlob(await drawSummaryCard(y));
-      if (!img.isConnected) return;
-      if (S.shareUrl) URL.revokeObjectURL(S.shareUrl);
+      if (job !== summaryRender || !S.open || S.el !== slide) return;
       S.shareUrl = URL.createObjectURL(b); S.shareBlob = b; img.src = S.shareUrl;
+      buttons.forEach(button => { button.disabled = false; });
     } catch (e) { console.warn('[Checkpoint] share card export failed', e); }
   }
 
@@ -1512,21 +1538,21 @@
     const versusCard = !pyd ? null : { key: 'versus', ink: 'versus', draw: k => {
       const c = k.c;
       SL.lead(k, tx('s_cmp_k', { y: y.prev.year }));
-      c.font = CD(900, 230); c.fillStyle = 'rgba(240,237,228,.42)'; c.fillText(String(y.prev.year), 72, k.y + 190);
-      c.textAlign = 'right'; c.fillStyle = PAPER; c.fillText(String(y.year), 1006, k.y + 190); c.textAlign = 'left';
+      c.font = CD(900, 230); c.fillStyle = SOFT; c.fillText(String(y.prev.year), 80, k.y + 190, 390);
+      c.textAlign = 'right'; c.fillStyle = PAPER; c.fillText(String(y.year), 1000, k.y + 190, 390); c.textAlign = 'left';
       c.save(); c.translate(540, k.y + 110); c.rotate(Math.PI / 4); checker(c, -34, -34, 68, 68, 34); c.restore();
       k.y += 240;
       c.fillStyle = 'rgba(240,237,228,.5)'; c.fillRect(80, k.y, 920, 3);
       versusRows(y).forEach(r => {
         const fmt = v => (r.dec ? nf1(v) : nf(v));
-        c.fillStyle = 'rgba(240,237,228,.5)'; c.font = CD(800, 84); c.fillText(fmt(r.a), 80, k.y + 108);
-        c.textAlign = 'right'; c.fillStyle = PAPER; c.font = CD(900, 100); c.fillText(fmt(r.b), 1000, k.y + 112);
+        c.fillStyle = SOFT; c.font = CD(800, 84); c.fillText(fmt(r.a), 80, k.y + 108, 290);
+        c.textAlign = 'right'; c.fillStyle = PAPER; c.font = CD(900, 100); c.fillText(fmt(r.b), 1000, k.y + 112, 290);
         c.textAlign = 'center'; c.fillStyle = SOFT; c.font = CF(600, 32); c.fillText(fitText(c, r.l, 340), 540, k.y + 64);
         if (r.d !== null) {
           const t2 = `${r.d >= 0 ? '▲' : '▼'} ${Math.abs(r.d)}%`; c.font = CM(700, 28);
           const w = c.measureText(t2).width + 32;
           c.fillStyle = r.d >= 0 ? '#3ecf8e' : '#f0565a'; rr(c, 540 - w / 2, k.y + 84, w, 46, 23); c.fill();
-          c.fillStyle = r.d >= 0 ? '#0c2a1b' : '#ffffff'; c.fillText(t2, 540, k.y + 117);
+          c.fillStyle = r.d >= 0 ? '#0c2a1b' : '#350b0d'; c.fillText(t2, 540, k.y + 117);
         }
         c.textAlign = 'left'; k.y += 150;
         c.fillStyle = LINE; c.fillRect(80, k.y, 920, 2);
@@ -1534,7 +1560,10 @@
       k.y += 50;
       versusChanges(y, pyd, o => shown(nameOf(o))).forEach(([ico, lab, txt]) => {
         c.fillStyle = 'rgba(240,237,228,.07)'; rr(c, 80, k.y, 920, 116, 18); c.fill();
-        c.fillStyle = PAPER; c.font = CF(400, 54); c.fillText(ico, 108, k.y + 78);
+        c.fillStyle = PAPER; rr(c, 100, k.y + 20, 76, 76, 12); c.fill();
+        c.fillStyle = PINK; c.font = '48px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ico, 138, k.y + 58);
+        c.textAlign = 'left'; c.textBaseline = 'alphabetic';
         c.fillStyle = SOFT; c.font = CM(500, 24); c.fillText(lab, 196, k.y + 44);
         c.fillStyle = PAPER; c.font = CF(700, 36); c.fillText(fitText(c, txt, 770), 196, k.y + 90);
         k.y += 132;
@@ -1572,7 +1601,11 @@
 
   // ── the share pack: story cards + summary card + poster, built once per year/names/language ──
   // A message-channel hop gives the page a frame without timer throttling.
-  const yieldTask = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
+  const yieldTask = () => new Promise(r => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = () => { ch.port1.close(); ch.port2.close(); r(); };
+    ch.port2.postMessage(0);
+  });
   const PACK = { key: '', files: [], poster: null, token: 0 };
   const packKey = () => [S.year, S.shareHide ? 1 : 0, lang()].join('|');
   function dropPack() {
@@ -1616,8 +1649,9 @@
     if (PACK.key === key && PACK.files.length) return PACK;
     dropPack();
     const token = ++PACK.token, y = DATA.data[S.year];
-    const stale = () => token !== PACK.token;
+    const stale = () => token !== PACK.token || key !== packKey();
     await loadFonts();
+    if (stale()) return null;
     const defs = storyDefs(y), total = defs.length + 2, files = [];
     for (let i = 0; i < defs.length; i++) {
       const k = storyBase(defs[i].ink, y, i, defs.length);
@@ -1628,6 +1662,7 @@
       await yieldTask();                                 // let the sheet repaint between cards
     }
     files.push({ name: `checkpoint-${y.year}-${pad(defs.length + 1)}-summary.png`, kind: 'summary', blob: await toBlob(await drawSummaryCard(y)) });
+    if (stale()) return null;
     onStep(total - 1, total);
     const poster = await buildPoster(y, files);
     if (stale()) return null;
@@ -1709,11 +1744,105 @@
     try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'x.png', { type: 'image/png' })] })); } catch (e) { return false; }
   };
 
+  // Record only the generated story images, using the same wipe as the live recap.
+  const videoMime = () => window.MediaRecorder && HTMLCanvasElement.prototype.captureStream &&
+    ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'].find(type => MediaRecorder.isTypeSupported(type));
+  let videoJob = null;
+  async function recordStories(files, mimeType, signal, onProgress) {
+    const canvas = document.createElement('canvas'), w = canvas.width = 720, h = canvas.height = 1280;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const frames = [];
+    let stream, recorder, raf;
+    try {
+      for (const file of files) {
+        signal.throwIfAborted();
+        frames.push(await createImageBitmap(file.blob, { resizeWidth: w, resizeHeight: h, resizeQuality: 'high' }));
+      }
+      signal.throwIfAborted();
+      ctx.drawImage(frames[0], 0, 0, w, h);
+      stream = canvas.captureStream(30);
+      recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 4_000_000 });
+      return await new Promise((resolve, reject) => {
+        const chunks = [], hold = 3000, wipe = 420, duration = frames.length * hold;
+        const start = performance.now();
+        let lastFrame = 0, percent = -1;
+        const frame = now => {
+          const elapsed = Math.max(0, now - start);
+          if (elapsed >= duration) { recorder.stop(); return; }
+          if (elapsed - lastFrame >= 31) {
+            const page = Math.floor(elapsed / hold), age = elapsed % hold;
+            if (page > 0 && age < wipe) {
+              const p = age / wipe, width = Math.round(w * p * p * (3 - 2 * p));
+              ctx.drawImage(frames[page - 1], 0, 0, w, h);
+              ctx.save();
+              ctx.beginPath(); ctx.rect(w - width, 0, width, h); ctx.clip();
+              ctx.drawImage(frames[page], 0, 0, w, h);
+              ctx.restore();
+            } else ctx.drawImage(frames[page], 0, 0, w, h);
+            lastFrame = elapsed;
+            const nextPercent = Math.floor(elapsed * 20 / duration) * 5;
+            if (percent !== nextPercent) { percent = nextPercent; onProgress(percent); }
+          }
+          raf = requestAnimationFrame(frame);
+        };
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        recorder.onerror = e => reject(e.error);
+        recorder.onstop = () => {
+          if (chunks.length) resolve(new Blob(chunks, { type: 'video/webm' }));
+          else reject(new Error('The WebM recorder returned no data'));
+        };
+        recorder.start();
+        raf = requestAnimationFrame(frame);
+      });
+    } finally {
+      cancelAnimationFrame(raf);
+      if (recorder && recorder.state !== 'inactive') recorder.stop();
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      frames.forEach(frame => frame.close());
+    }
+  }
+  function updateVideoButton() {
+    const button = $('#cp-sheet [data-sheet="video"]');
+    if (!button) return;
+    button.disabled = PACK.key !== packKey() || motionPreference.matches;
+    button.title = motionPreference.matches ? tx('sh_video_motion') : '';
+  }
+  async function exportVideo(button) {
+    if (videoJob) { videoJob.abort('sh_video_cancelled'); return; }
+    const key = packKey(), mime = videoMime(), year = S.year;
+    if (!mime || motionPreference.matches || PACK.key !== key || document.hidden) return;
+    const files = PACK.files.filter(file => file.kind === 'story');
+    if (!files.length) return;
+    const job = videoJob = new AbortController();
+    const status = $('#cp-sheet-status');
+    button.textContent = tx('sh_video_cancel');
+    status.textContent = tx('sh_video_prep');
+    try {
+      const blob = await recordStories(files, mime, job.signal, p => {
+        status.textContent = tx('sh_video_progress', { p });
+      });
+      if (job.signal.aborted || !button.isConnected || packKey() !== key) return;
+      const url = URL.createObjectURL(blob);
+      download(url, `checkpoint-${year}.webm`);
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      status.textContent = tx('sh_video_saved');
+    } catch (e) {
+      if (!job.signal.aborted) console.warn('[Checkpoint] video export failed', e);
+      status.textContent = tx(job.signal.aborted ? job.signal.reason : 'sh_video_fail');
+    } finally {
+      if (videoJob === job) videoJob = null;
+      button.textContent = tx('sh_video');
+      if (button.isConnected) updateVideoButton();
+    }
+  }
+
   // ── the share sheet ───────────────────────────────────────────────
   const sheetOpen = () => { const s = $('#cp-sheet'); return !!(s && !s.hidden); };
   function openSheet() {
     const sh = $('#cp-sheet');
     if (!S.open || !sh) return;
+    if (videoJob) { videoJob.abort('sh_video_cancelled'); videoJob = null; }
     closePop(true); toggleYearMenu(false, true);
     sh.hidden = false; S.sheetPause = true;
     const y = DATA.data[S.year], n = storyDefs(y).length + 2;
@@ -1728,6 +1857,7 @@
       (canCopy() ? `<button class="cp-act${canShareFiles() ? '' : ' primary'}" type="button" data-sheet="poster-copy" disabled>${t('sh_poster_copy')}</button>` : '') +
       `<button class="cp-act" type="button" data-sheet="poster-save" disabled>${t('sh_poster_save')}</button>` +
       `<button class="cp-act" type="button" data-sheet="zip" disabled>${t('sh_zip')}</button>` +
+      (videoMime() ? `<button class="cp-act" type="button" data-sheet="video" disabled>${t('sh_video')}</button>` : '') +
       `<button class="cp-act" type="button" data-sheet="text">${t('sh_text')}</button></div>` +
       `<label class="cp-toggle"><input type="checkbox" data-sheet="hide"${S.shareHide ? ' checked' : ''}> ${t('hide_names')}</label>` +
       `<div class="cp-sheet-note">${t('sh_note')}</div></div>`;
@@ -1737,28 +1867,32 @@
   function closeSheet(noFocus) {
     const sh = $('#cp-sheet');
     if (!sh || sh.hidden) return;
+    if (videoJob) { videoJob.abort('sh_video_cancelled'); videoJob = null; }
+    PACK.token++;
     sh.hidden = true; sh.innerHTML = ''; S.sheetPause = false;
     if (!noFocus) { const b = $('#cp-share'); if (b) b.focus({ preventScroll: true }); }
   }
   async function fillPack() {
-    const status = () => $('#cp-sheet-status');
+    const status = $('#cp-sheet-status');
     try {
-      const pack = await buildPack((i, n) => { const s = status(); if (s) s.textContent = tx('sh_making', { i, n }); });
-      if (!pack || !sheetOpen()) return;
+      const pack = await buildPack((i, n) => { status.textContent = tx('sh_making', { i, n }); });
+      if (!pack || !status.isConnected) return;
       const all = pack.files.concat([pack.poster]);
       $('#cp-strip').innerHTML = all.map(f => `<a href="${f.url}" download="${E(f.name)}" class="${f.kind}" title="${t('sh_card_dl')}">` +
         `<img src="${f.url}" alt="${E(f.name)}"></a>`).join('');
-      $$('#cp-sheet [data-sheet][disabled]').forEach(b => { b.disabled = false; });
-      status().textContent = tx('sh_ready', { n: all.length });
+      $$('#cp-sheet [data-sheet][disabled]:not([data-sheet="video"])').forEach(b => { b.disabled = false; });
+      updateVideoButton();
+      status.textContent = tx('sh_ready', { n: all.length });
     } catch (e) {
       console.error('[Checkpoint] share pack failed', e);
-      const s = status(); if (s) s.textContent = tx('sh_fail');
+      status.textContent = tx('sh_fail');
     }
   }
   async function sheetAct(el) {
     const y = DATA.data[S.year];
     switch (el.dataset.sheet) {
       case 'close': closeSheet(); break;
+      case 'video': await exportVideo(el); break;
       case 'text': {
         const text = shareText(y);
         if (window.UIX && UIX.copy) UIX.copy(text, '', tx('sh_text_copied'));
@@ -2019,7 +2153,7 @@
       stage.addEventListener('pointercancel', () => { clearTimeout(holdT); S.hold = false; down = null; });
       stage.addEventListener('click', e => {
         const a = e.target.closest('[data-act]');
-        if (a && stage.contains(a)) { e.stopPropagation(); act(a); }
+        if (a && stage.contains(a) && a.dataset.act !== 'hide') { e.stopPropagation(); act(a); }
       });
       stage.addEventListener('change', e => { const a = e.target.closest('[data-act="hide"]'); if (a) act(a); });
     }
@@ -2073,7 +2207,14 @@
         if (a && a.tagName !== 'BUTTON' && (a.closest('.cp-home') || a.closest('.cp-banner-sec'))) { e.preventDefault(); act(a); }
       });
     }
-    document.addEventListener('visibilitychange', () => { S.hidden = document.hidden; });
+    document.addEventListener('visibilitychange', () => {
+      S.hidden = document.hidden;
+      if (S.hidden && videoJob) videoJob.abort('sh_video_hidden');
+    });
+    motionPreference.addEventListener('change', () => {
+      if (motionPreference.matches && videoJob) videoJob.abort('sh_video_motion');
+      updateVideoButton();
+    });
     document.addEventListener('dv:lang', () => {
       renderHome(false);
       if (S.open) { labelControls(); setYear(S.year); }
