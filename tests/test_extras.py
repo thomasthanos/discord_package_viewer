@@ -8,6 +8,33 @@ import generate_discord_viewer as g
 from tests.helpers import generated_html
 
 
+class WindowedLoggingTest(unittest.TestCase):
+    def test_no_stderr_means_no_logging_error(self):
+        import io
+        import logging
+        import sys
+        from unittest import mock
+        root = logging.getLogger()
+        saved = root.handlers[:]
+        root.handlers[:] = []
+        try:
+            with mock.patch.object(sys, "stderr", None):
+                g.configure_logging()
+                self.assertTrue(all(isinstance(h, logging.NullHandler) for h in root.handlers))
+                with mock.patch.object(logging.Handler, "handleError") as failed:
+                    g.log.warning("%d/%d Tenor thumbs missing", 82, 1417)
+                failed.assert_not_called()
+            # a console run still prints warnings
+            root.handlers[:] = []
+            buf = io.StringIO()
+            with mock.patch.object(sys, "stderr", buf):
+                g.configure_logging()
+                g.log.warning("visible")
+            self.assertIn("[WARNING] visible", buf.getvalue())
+        finally:
+            root.handlers[:] = saved
+
+
 class ResolveGamesTest(unittest.TestCase):
     def test_names_and_icons(self):
         calls = []

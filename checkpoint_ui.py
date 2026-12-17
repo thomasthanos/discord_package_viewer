@@ -47,16 +47,19 @@ HOME_HTML = """<!-- ── CHECKPOINT HOME SECTIONS ─────────�
       <div class="cp-games" id="cp-games"></div>
     </div>
     <div class="sec cp-home" id="cp-sec-devices" hidden>
-      <div class="sec-title cp-sec-title cp-collapse" data-target="cp-devices"><span data-cp-t="dev_title"></span>
-        <span class="cp-sec-sub" data-cp-t="dev_sub"></span><span class="cp-chev">▾</span></div>
-      <div class="cp-devices cp-collapsed" id="cp-devices"></div>
+      <div class="sec-title cp-sec-title" style="cursor:pointer" onclick="toggleCollapse('cp-devices-body','cp-devices-chev')">
+        <span data-cp-t="dev_title"></span><span class="cp-sec-sub" data-cp-t="dev_sub"></span>
+        <button class="collapse-btn" id="cp-devices-chev" type="button">▼</button></div>
+      <div class="collapsible-body" id="cp-devices-body"><div class="cp-devices" id="cp-devices"></div></div>
     </div>
     <div class="sec cp-home" id="cp-sec-poker" hidden>
-      <div class="sec-title cp-sec-title cp-collapse" data-target="cp-poker"><span data-cp-t="poker_title"></span><span class="cp-chev">▾</span></div>
-      <div class="cp-poker cp-collapsed" id="cp-poker"></div>
+      <div class="sec-title cp-sec-title" style="cursor:pointer" onclick="toggleCollapse('cp-poker-body','cp-poker-chev')">
+        <span data-cp-t="poker_title"></span><button class="collapse-btn" id="cp-poker-chev" type="button">▼</button></div>
+      <div class="collapsible-body" id="cp-poker-body"><div class="cp-poker" id="cp-poker"></div></div>
     </div>"""
 
-# Full-screen story overlay + shared popout/tooltip (direct children of <body>).
+# Full-screen story overlay + popout (direct children of <body>). Tooltips come
+# from ui/enhance.js, which serves the whole viewer.
 OVERLAY_HTML = """<!-- ── CHECKPOINT OVERLAY ─────────────────────── -->
 <div id="cp" class="cp" role="dialog" aria-modal="true" aria-labelledby="cp-live" hidden>
   <div class="cp-backdrop"></div>
@@ -66,21 +69,24 @@ OVERLAY_HTML = """<!-- ── CHECKPOINT OVERLAY ──────────�
     <div class="cp-top">
       <div class="cp-progress" id="cp-progress"></div>
       <div class="cp-bar">
-        <div class="cp-brand"><span class="cp-flag">🏁</span> Checkpoint</div>
-        <select class="cp-year" id="cp-year"></select>
-        <span class="cp-partial" id="cp-partial" hidden></span>
+        <div class="cp-brand"><i class="cp-flag" aria-hidden="true"></i>Checkpoint</div>
+        <div class="cp-yearpick">
+          <button class="cp-year" id="cp-year" type="button" aria-haspopup="listbox" aria-expanded="false"></button>
+          <div class="cp-year-menu" id="cp-year-menu" role="listbox" tabindex="-1" hidden></div>
+        </div>
         <span class="cp-spacer"></span>
+        <button class="cp-btn" id="cp-share" type="button"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10.5V2M4.8 5.2 8 2l3.2 3.2M3 9v4.5h10V9"/></svg></button>
         <button class="cp-btn" id="cp-pause" type="button"></button>
         <button class="cp-btn" id="cp-close" type="button"></button>
       </div>
     </div>
     <div class="cp-stage" id="cp-stage"></div>
     <div class="cp-live" id="cp-live" aria-live="polite"></div>
+    <div class="cp-sheet" id="cp-sheet" role="dialog" aria-modal="true" aria-labelledby="cp-sheet-t" hidden></div>
   </div>
   <button class="cp-nav cp-next" id="cp-next" type="button"></button>
 </div>
-<div id="cp-pop" class="cp-pop" role="dialog" hidden></div>
-<div id="cp-tip" class="cp-tip" hidden></div>"""
+<div id="cp-pop" class="cp-pop" role="dialog" hidden></div>"""
 
 
 def load_ui():

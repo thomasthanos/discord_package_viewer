@@ -54,6 +54,14 @@ class UiFilesTest(unittest.TestCase):
         self.assertLess(html.index('id="cp" class="cp"'), app_end)
         self.assertGreater(html.index('id="cp" class="cp"'), html.index("init();"))
 
+    def test_share_controls_in_overlay(self):
+        # top-bar share button, the sheet it opens, and the custom year picker
+        for el in ('id="cp-share"', 'id="cp-sheet"', 'id="cp-year-menu"'):
+            self.assertIn(el, checkpoint_ui.OVERLAY_HTML)
+        self.assertNotIn("<select", checkpoint_ui.OVERLAY_HTML)
+        for hook in ("CP.share = openSheet", "function zipFiles", "function shareText"):
+            self.assertIn(hook, JS)
+
     def test_missing_ui_disables_cleanly(self):
         from unittest import mock
         with mock.patch.object(checkpoint_ui, "_read", lambda name: ""):

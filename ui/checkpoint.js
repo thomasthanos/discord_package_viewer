@@ -26,16 +26,15 @@
   // ── i18n ───────────────────────────────────────────────────────────
   const STR = {
     el: {
-      k_checkpoint: 'CHECKPOINT', hint_tap: 'Πάτα → ή κάνε κλικ για συνέχεια',
+      hint_tap: 'Πάτα → ή κάνε κλικ για συνέχεια',
       s_intro_t: 'Το {y} σου', s_intro_h: 'Αυτή ήταν η χρονιά σου, {name}',
-      s_intro_sub: '{n} μηνύματα σε {d} μέρες. Πάμε να τα δούμε.',
       s_msgs_t: 'Μηνύματα', s_msgs_k: 'Το {y} έστειλες', messages: 'μηνύματα',
       vs_prev: 'σε σχέση με την ίδια περίοδο του {y}', words: 'λέξεις', active_days: 'ενεργές μέρες',
       per_day: 'ανά ενεργή μέρα', attachments: 'συνημμένα',
-      s_rhythm_t: 'Ρυθμός', s_rhythm_k: 'Ο ρυθμός σου', s_rhythm_h: 'Ήσουν εδώ {n} μέρες',
-      busiest_day: 'η πιο γεμάτη μέρα · {d}', n_days: '{n} μέρες', streak_k: 'μεγαλύτερο σερί · {a} – {b}',
-      s_rhythm_foot: 'Κάθε τετραγωνάκι είναι μια μέρα της χρονιάς.',
-      s_clock_t: 'Οι ώρες σου', s_clock_k: 'Πότε γράφεις', peak_hour: 'πιο ενεργή ώρα',
+      s_rhythm_t: 'Ρυθμός', s_rhythm_k: 'Ήσουν εδώ', s_rhythm_h: 'μέρες από τις {t}',
+      an_busy: '{n} μηνύματα, {d}', an_streak: 'σερί {n} ημερών, {a} – {b}',
+      s_rhythm_foot: 'Κάθε γραμμή είναι μία μέρα. Όσο πιο ψηλή, τόσο περισσότερα μηνύματα.',
+      s_clock_t: 'Οι ώρες σου', s_clock_k: 'Πότε γράφεις', peak_hour: 'η πιο ενεργή σου ώρα', your_type: 'Ο τύπος σου',
       p_owl: 'Νυχτοπούλι', pd_owl: 'Το {p}% των μηνυμάτων σου γράφτηκε μεταξύ 00:00 και 06:00.',
       p_bird: 'Πρωινός τύπος', pd_bird: 'Το {p}% των μηνυμάτων σου γράφτηκε από τις 5 έως τις 10 το πρωί.',
       p_weekend: 'Πολεμιστής του Σαββατοκύριακου', pd_weekend: 'Το {p}% των μηνυμάτων σου έπεσε Σάββατο και Κυριακή.',
@@ -46,8 +45,8 @@
       p_steady: 'Σταθερή αξία', pd_steady: 'Ήσουν εδώ {n} μέρες, σταθερά και χωρίς υπερβολές.',
       tr_emoji: 'Λάτρης των emoji', tr_links: 'Μοιράζει links', tr_curious: 'Περίεργος', tr_loud: 'ΜΕ ΚΕΦΑΛΑΙΑ',
       tr_streak: 'Ακατάπαυστος',
-      s_voice_t: 'Voice', s_voice_k: 'Στο voice πέρασες', hours_in_voice: 'ώρες σε voice',
-      voice_days: 'δηλαδή {n} ολόκληρες μέρες', voice_min: '{n} λεπτά συνολικά', sessions: 'συνδέσεις',
+      s_voice_t: 'Voice', s_voice_k: 'Στο voice πέρασες', hours: 'ώρες',
+      voice_days: 'δηλαδή {n} ολόκληρες μέρες', sessions: 'συνδέσεις',
       longest_call: 'μεγαλύτερη κλήση', dm_calls: 'σε κλήσεις DM', server_voice: 'σε κανάλια server',
       golive: 'σε Go Live', talked: 'Μίλησες', listened: 'Άκουγες',
       dur_hm: '{h} ώ {m} λ', dur_h: '{h} ώρες', dur_m: '{m} λεπτά',
@@ -55,7 +54,7 @@
       tap_reveal: 'Πάτα για αποκάλυψη', reveal: 'Αποκάλυψη', h_calls: 'ώρες σε κλήση',
       since: 'μιλάτε από {d}', side_note: 'Με βάση τα μηνύματα που έστειλες εσύ και τον χρόνο σε κλήσεις DM.',
       s_squad_t: 'Squad', s_squad_k: 'Το Squad σου', s_squad_h: 'Η ομάδα που κράτησε τη χρονιά ζωντανή',
-      n_msgs: '{n} μηνύματα', n_msgs_short: '{n} μην.', your_crew: 'Η παρέα σου',
+      n_msgs: '{n} μηνύματα', n_msgs_short: '{n} μην.',
       crew_meta: '{n} μηνύματα · {m} άτομα',
       squad_note: 'Οι blocked δεν μετράνε. Το package δεν λέει ποιοι ήταν μαζί σου σε voice server.',
       s_srv_t: 'Servers', s_srv_k: 'Τα στέκια σου', s_srv_h: 'Το {name} ήταν το σπίτι σου',
@@ -63,34 +62,44 @@
       s_emo_t: 'Emoji', s_emo_k: 'Η γλώσσα σου', s_emo_h: 'Τα αγαπημένα σου emoji', s_words_h: 'Οι λέξεις σου',
       top_words: 'Οι λέξεις σου',
       s_games_t: 'Παιχνίδια', s_games_k: 'Game time', s_games_h: 'Η χρονιά του {name}', total_lbl: 'συνολικά',
+      also_played: 'Έπαιξες επίσης', goty: 'Παιχνίδι της χρονιάς',
       games_note: 'Παιχνίδια που έπαιξες το {y}. Οι ώρες είναι οι συνολικές όλων των χρόνων, γιατί το package δεν τις χωρίζει ανά χρονιά.',
       game_unknown: 'Παιχνίδι #{id}',
       s_fun_t: 'Fun facts', s_fun_k: 'Μικρά μυστικά', s_fun_h: 'Και μερικά ακόμα νούμερα',
       f_laughs: 'μηνύματα με γέλιο', f_questions: 'ερωτήσεις', f_caps: 'μηνύματα με ΚΕΦΑΛΑΙΑ',
-      f_links: 'links · κυρίως {d}', f_links0: 'links', f_att: 'συνημμένα', f_react: 'reactions',
+      f_links: 'links, κυρίως {d}', f_links0: 'links', f_react: 'reactions',
       f_opens: 'φορές άνοιξες το Discord', f_edits: 'διορθωμένα μηνύματα', f_slash: 'slash εντολές',
-      f_mention: 'Ανέφερες πιο συχνά: {name} ({n}×)', f_longest: 'Το μεγαλύτερο μήνυμά σου · {n} χαρακτήρες',
-      f_first: 'Το πρώτο σου μήνυμα για το {y} · {d}',
+      f_mention: 'πιο συχνό mention: {name}', f_longest: 'Το μεγαλύτερο μήνυμά σου, {n} χαρακτήρες',
+      f_first: 'Το πρώτο σου μήνυμα για το {y}, {d}',
       s_sum_t: 'Σύνοψη', s_sum_k: 'Το {y} σε μία κάρτα', share_alt: 'Κάρτα Checkpoint {y}',
       save_png: 'Αποθήκευση PNG', copy_img: 'Αντιγραφή', replay: 'Ξανά', hide_names: 'Απόκρυψη ονομάτων',
       saved: 'Η εικόνα αποθηκεύτηκε', copied: 'Αντιγράφηκε στο πρόχειρο',
       copy_fail: 'Η αντιγραφή απέτυχε, δοκίμασε την αποθήκευση', in_voice: 'ώρες σε voice',
       streak: 'μεγαλύτερο σερί', top_emoji: 'top emoji', best_day: 'η καλύτερη μέρα',
-      sidekick: 'SIDEKICK', squad: 'SQUAD', top_server: 'TOP SERVER', until: 'μέχρι {d}',
-      pause: 'Παύση', play: 'Συνέχεια', close: 'Κλείσιμο', prev: 'Προηγούμενο', next: 'Επόμενο',
+      sidekick: 'Sidekick', squad: 'Squad', top_server: 'Top server', until: 'μέχρι {d}',
+      pause: 'Παύση', play: 'Συνέχεια', close: 'Κλείσιμο', prev: 'Προηγούμενο', next: 'Επόμενο', year_pick: 'Χρονιά {y}',
+      share: 'Κοινοποίηση', share_all: 'Όλο το recap', sh_title: 'Μοιράσου το Checkpoint {y}',
+      sh_sub: '{n} κάρτες για stories, μία αφίσα με όλο το recap και κείμενο έτοιμο για το Discord.',
+      sh_making: 'Ετοιμάζω τις κάρτες… {i}/{n}', sh_ready: '{n} εικόνες έτοιμες. Πάτα μία για να την κατεβάσεις.',
+      sh_native: 'Κοινοποίηση…', sh_poster_copy: 'Αντιγραφή αφίσας', sh_poster_save: 'Λήψη αφίσας',
+      sh_zip: 'Λήψη όλων (ZIP)', sh_text: 'Αντιγραφή κειμένου', sh_card_dl: 'Λήψη εικόνας',
+      sh_note: 'Οι εικόνες έχουν μόνο νούμερα και ονόματα, κανένα κείμενο από τα μηνύματά σου.',
+      sh_text_copied: 'Το κείμενο αντιγράφηκε. Κάνε επικόλληση στο Discord.',
+      sh_poster_copied: 'Η αφίσα αντιγράφηκε. Κάνε επικόλληση στο Discord.',
+      sh_saved_zip: 'Το ZIP αποθηκεύτηκε', sh_fail: 'Η κοινοποίηση δεν ολοκληρώθηκε',
       open_chat: 'Άνοιγμα συνομιλίας', msgs_in: 'μηνύματα το {y}', call_time: 'σε κλήσεις', calls: 'κλήσεις',
       first_dm: 'πρώτο DM', per_month: 'Ανά μήνα · {y}', srv_detail: 'Λεπτομέρειες server',
       open_top_ch: 'Άνοιγμα #{c}', voice_h: 'ώρες voice', top_channels_day: 'Πού έγραψες εκείνη τη μέρα',
       ch_missing: 'Το κανάλι δεν βρέθηκε', msg_missing: 'Το μήνυμα δεν βρέθηκε', clear_filter: 'Καθαρισμός φίλτρου',
-      banner_title: 'Το Checkpoint {y} σου είναι έτοιμο',
-      banner_sub: 'Sidekick, Squad, ώρες σε voice, emoji και πολλά ακόμα', banner_cta: 'Δες το →',
+      banner_title: 'Το Checkpoint σου είναι έτοιμο',
+      banner_sub: 'Sidekick, Squad, ώρες σε voice, emoji και πολλά ακόμα', banner_cta: 'Άνοιγμα',
       hm_title: '📅 Δραστηριότητα ανά μέρα', hm_less: 'Λιγότερα', hm_more: 'Περισσότερα',
       hm_stats: '<b>{n}</b> μηνύματα · <b>{d}</b> ενεργές μέρες · σερί <b>{s}</b>',
       hm_tip: '{n} μηνύματα · {d}', hm_tip0: 'Κανένα μήνυμα · {d}', tz_note: 'ώρες {tz}',
       otd_title: '🕰️ Σαν σήμερα', otd_near: 'κοντινή μέρα · {d}',
       otd_none: 'Δεν έγραψες τίποτα γύρω από αυτή την ημερομηνία τα προηγούμενα χρόνια.',
       years_ago: 'πριν {n} χρόνια', year_ago: 'πριν 1 χρόνο',
-      ms_title: '🏆 Ορόσημα', ms_account: 'Δημιουργία λογαριασμού', ms_first: 'Το πρώτο σου μήνυμα',
+      ms_title: '🏆 Ορόσημα', ms_first: 'Το πρώτο σου μήνυμα',
       ms_nth: 'Το {n}ό μήνυμά σου', ms_nitro: 'Πρώτο {tier}', ms_bigday: 'Η πιο γεμάτη σου μέρα: {n} μηνύματα',
       games_title: '🎮 Top Games', games_sub: 'συνολικός χρόνος παιχνιδιού', last_played: 'τελευταία φορά {d}',
       dev_title: '💻 Συσκευές & συνδέσεις', dev_sub: 'οι IP φαίνονται μόνο μερικώς',
@@ -99,16 +108,15 @@
       pk_chips: 'περισσότερες μάρκες', pk_allin: 'all-in', pk_folds: 'folds', pk_time: 'λεπτά παιχνιδιού',
     },
     en: {
-      k_checkpoint: 'CHECKPOINT', hint_tap: 'Press → or tap to continue',
+      hint_tap: 'Press → or tap to continue',
       s_intro_t: 'Your {y}', s_intro_h: 'This was your year, {name}',
-      s_intro_sub: '{n} messages over {d} days. Let’s take a look.',
       s_msgs_t: 'Messages', s_msgs_k: 'In {y} you sent', messages: 'messages',
       vs_prev: 'vs the same period in {y}', words: 'words', active_days: 'active days',
       per_day: 'per active day', attachments: 'attachments',
-      s_rhythm_t: 'Rhythm', s_rhythm_k: 'Your rhythm', s_rhythm_h: 'You showed up on {n} days',
-      busiest_day: 'busiest day · {d}', n_days: '{n} days', streak_k: 'longest streak · {a} – {b}',
-      s_rhythm_foot: 'Each square is one day of the year.',
-      s_clock_t: 'Your hours', s_clock_k: 'When you’re online', peak_hour: 'peak hour',
+      s_rhythm_t: 'Rhythm', s_rhythm_k: 'You showed up on', s_rhythm_h: 'days out of {t}',
+      an_busy: '{n} messages, {d}', an_streak: '{n}-day streak, {a} – {b}',
+      s_rhythm_foot: 'Each line is one day. The taller it is, the more you wrote.',
+      s_clock_t: 'Your hours', s_clock_k: 'When you’re online', peak_hour: 'your busiest hour', your_type: 'Your type',
       p_owl: 'Night Owl', pd_owl: '{p}% of your messages were sent between midnight and 6 am.',
       p_bird: 'Early Bird', pd_bird: '{p}% of your messages were sent between 5 and 10 am.',
       p_weekend: 'Weekend Warrior', pd_weekend: '{p}% of your messages landed on Saturdays and Sundays.',
@@ -119,8 +127,8 @@
       p_steady: 'Steady Regular', pd_steady: 'You were around on {n} days — steady and reliable.',
       tr_emoji: 'Emoji lover', tr_links: 'Link sharer', tr_curious: 'Curious', tr_loud: 'ALL CAPS',
       tr_streak: 'Unstoppable',
-      s_voice_t: 'Voice', s_voice_k: 'You spent', hours_in_voice: 'hours in voice',
-      voice_days: 'that’s {n} full days', voice_min: '{n} minutes in total', sessions: 'voice sessions',
+      s_voice_t: 'Voice', s_voice_k: 'In voice you spent', hours: 'hours',
+      voice_days: 'that’s {n} full days', sessions: 'voice sessions',
       longest_call: 'longest call', dm_calls: 'in DM calls', server_voice: 'in server channels',
       golive: 'streaming (Go Live)', talked: 'Talked', listened: 'Listened',
       dur_hm: '{h}h {m}m', dur_h: '{h}h', dur_m: '{m} min',
@@ -128,7 +136,7 @@
       tap_reveal: 'Tap to reveal', reveal: 'Reveal', h_calls: 'hours on calls',
       since: 'talking since {d}', side_note: 'Based on the messages you sent and your time in DM calls.',
       s_squad_t: 'Squad', s_squad_k: 'Your Squad', s_squad_h: 'The crew that kept your year going',
-      n_msgs: '{n} messages', n_msgs_short: '{n} msgs', your_crew: 'Your group chat',
+      n_msgs: '{n} messages', n_msgs_short: '{n} msgs',
       crew_meta: '{n} messages · {m} people',
       squad_note: 'Blocked users don’t count. The package doesn’t say who was with you in server voice.',
       s_srv_t: 'Servers', s_srv_k: 'Your places', s_srv_h: '{name} was your home base',
@@ -136,33 +144,43 @@
       s_emo_t: 'Emoji', s_emo_k: 'Your language', s_emo_h: 'Your favourite emoji', s_words_h: 'Your words',
       top_words: 'Your top words',
       s_games_t: 'Games', s_games_k: 'Game time', s_games_h: 'The year of {name}', total_lbl: 'all-time',
+      also_played: 'You also played', goty: 'Game of the year',
       games_note: 'Games you played in {y}. Hours are all-time totals — the package doesn’t split them by year.',
       game_unknown: 'Game #{id}',
       s_fun_t: 'Fun facts', s_fun_k: 'Fun facts', s_fun_h: 'A few more numbers',
       f_laughs: 'messages with a laugh', f_questions: 'questions asked', f_caps: 'messages in ALL CAPS',
-      f_links: 'links · mostly {d}', f_links0: 'links', f_att: 'attachments', f_react: 'reactions',
+      f_links: 'links, mostly {d}', f_links0: 'links', f_react: 'reactions',
       f_opens: 'times you opened Discord', f_edits: 'edited messages', f_slash: 'slash commands',
-      f_mention: 'You mentioned {name} the most ({n}×)', f_longest: 'Your longest message · {n} characters',
-      f_first: 'Your first message of {y} · {d}',
+      f_mention: 'most mentioned: {name}', f_longest: 'Your longest message, {n} characters',
+      f_first: 'Your first message of {y}, {d}',
       s_sum_t: 'Summary', s_sum_k: 'Your {y} in one card', share_alt: 'Checkpoint {y} card',
       save_png: 'Save PNG', copy_img: 'Copy', replay: 'Replay', hide_names: 'Hide names',
       saved: 'Image saved', copied: 'Copied to clipboard', copy_fail: 'Copy failed — try Save instead',
       in_voice: 'hours in voice', streak: 'longest streak', top_emoji: 'top emoji', best_day: 'best day',
-      sidekick: 'SIDEKICK', squad: 'SQUAD', top_server: 'TOP SERVER', until: 'until {d}',
-      pause: 'Pause', play: 'Play', close: 'Close', prev: 'Previous', next: 'Next',
+      sidekick: 'Sidekick', squad: 'Squad', top_server: 'Top server', until: 'until {d}',
+      pause: 'Pause', play: 'Play', close: 'Close', prev: 'Previous', next: 'Next', year_pick: 'Year {y}',
+      share: 'Share', share_all: 'Whole recap', sh_title: 'Share your Checkpoint {y}',
+      sh_sub: '{n} story cards, one poster with the whole recap, and text ready for Discord.',
+      sh_making: 'Making the cards… {i}/{n}', sh_ready: '{n} images ready. Click one to download it.',
+      sh_native: 'Share…', sh_poster_copy: 'Copy poster', sh_poster_save: 'Download poster',
+      sh_zip: 'Download all (ZIP)', sh_text: 'Copy text', sh_card_dl: 'Download image',
+      sh_note: 'The images hold numbers and names only, never the text of your messages.',
+      sh_text_copied: 'Text copied. Paste it into Discord.',
+      sh_poster_copied: 'Poster copied. Paste it into Discord.',
+      sh_saved_zip: 'ZIP saved', sh_fail: 'Sharing didn’t finish',
       open_chat: 'Open chat', msgs_in: 'messages in {y}', call_time: 'on calls', calls: 'calls',
       first_dm: 'first DM', per_month: 'Per month · {y}', srv_detail: 'Server details',
       open_top_ch: 'Open #{c}', voice_h: 'voice hours', top_channels_day: 'Where you wrote that day',
       ch_missing: 'Channel not found', msg_missing: 'Message not found', clear_filter: 'Clear filter',
-      banner_title: 'Your Checkpoint {y} is ready',
-      banner_sub: 'Sidekick, Squad, hours in voice, emoji and more', banner_cta: 'Open →',
+      banner_title: 'Your Checkpoint is ready',
+      banner_sub: 'Sidekick, Squad, hours in voice, emoji and more', banner_cta: 'Open',
       hm_title: '📅 Activity calendar', hm_less: 'Less', hm_more: 'More',
       hm_stats: '<b>{n}</b> messages · <b>{d}</b> active days · streak <b>{s}</b>',
       hm_tip: '{n} messages · {d}', hm_tip0: 'No messages · {d}', tz_note: 'times in {tz}',
       otd_title: '🕰️ On this day', otd_near: 'nearest day · {d}',
       otd_none: 'Nothing from around this date in past years.',
       years_ago: '{n} years ago', year_ago: '1 year ago',
-      ms_title: '🏆 Milestones', ms_account: 'Account created', ms_first: 'Your first message',
+      ms_title: '🏆 Milestones', ms_first: 'Your first message',
       ms_nth: 'Your {n}th message', ms_nitro: 'First {tier}', ms_bigday: 'Your biggest day: {n} messages',
       games_title: '🎮 Top Games', games_sub: 'all-time playtime', last_played: 'last played {d}',
       dev_title: '💻 Devices & sessions', dev_sub: 'IP addresses are partly hidden',
@@ -202,6 +220,7 @@
   const initials = s => (Array.from(String(s || '?').trim())[0] || '?').toUpperCase();
   const abbr = s => String(s || '?').split(/\s+/).filter(Boolean).slice(0, 3).map(w => Array.from(w)[0]).join('').toUpperCase() || '?';
   const hue = s => (has('_authorHue') ? _authorHue(s || '?') : 250);
+  const tile = h => (has('hslTile') ? hslTile(h) : `hsl(${h},38%,32%)`);   // flat, like the viewer's avatars
 
   // ── small renderers ───────────────────────────────────────────────
   const nameOf = p => (p && PPL[p.id] && PPL[p.id].name) || (p && p.name) || '?';
@@ -220,22 +239,21 @@
   function avatarHtml(id, name, size, cls) {
     const url = id && PPL[id] && PPL[id].avatar;
     const h = hue(name);
-    const st = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;` +
-      `background:linear-gradient(135deg,hsl(${h},65%,52%),hsl(${(h + 45) % 360},70%,38%))`;
+    const st = `width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px;background:${tile(h)}`;
     if (!url) return `<div class="cp-pav ${cls || ''}" style="${st}">${E(initials(name))}</div>`;
     return `<img class="cp-pav ${cls || ''}" style="${st}" src="${E(url)}" alt="" loading="lazy" ` +
       `referrerpolicy="no-referrer" data-fb="${E(initials(name))}" onerror="this.replaceWith(CP._fb(this))">`;
   }
   function srvIcon(gid, name, size) {
     const url = gid && (typeof SERVER_ICONS !== 'undefined') && SERVER_ICONS[gid];
-    const bg = has('hslGrad') && has('srvColor') ? hslGrad(srvColor(name || '?'), 1) : '#5865f2';
+    const bg = tile(has('srvColor') ? srvColor(name || '?') : 235);
     const st = `width:${size}px;height:${size}px;background:${bg}`;
     if (url) return `<img class="si" style="${st}" src="${E(url)}" alt="" loading="lazy" data-fb="${E(abbr(name))}" onerror="this.replaceWith(CP._fb(this))">`;
     return `<div class="si" style="${st}">${E(abbr(name))}</div>`;
   }
   function emo(e) {
     const m = /^<(a?):(\w+):(\d+)>$/.exec(e || '');
-    if (m) return `<img class="cp-emoji-img" src="https://cdn.discordapp.com/emojis/${m[3]}.${m[1] ? 'gif' : 'webp'}?size=64&quality=lossless" alt=":${E(m[2])}:" title=":${E(m[2])}:" loading="lazy" onerror="const s=document.createElement('span');s.className='cp-emoji-alt';s.textContent=this.alt;this.replaceWith(s)">`;
+    if (m) return `<img class="cp-emoji-img" src="https://cdn.discordapp.com/emojis/${m[3]}.${m[1] ? 'gif' : 'webp'}?size=64&quality=lossless" alt=":${E(m[2])}:" title=":${E(m[2])}:" loading="lazy" onerror="const s=document.createElement('span');s.className='emoji-alt';s.textContent=this.alt;this.replaceWith(s)">`;
     return E(e);
   }
   const gameName = g => g.name || tx('game_unknown', { id: String(g.app_id).slice(-4) });
@@ -249,12 +267,8 @@
     const w = 260, h = 50, mx = Math.max(1, ...vals);
     const pts = vals.map((v, i) => [i * (w / (vals.length - 1)), h - (v / mx) * (h - 6) - 3]);
     const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
-    const gid = 'cpsg' + Math.random().toString(36).slice(2, 7);
     return `<div class="cp-spark"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">` +
-      `<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8b95ff" stop-opacity=".55"/>` +
-      `<stop offset="1" stop-color="#8b95ff" stop-opacity="0"/></linearGradient></defs>` +
-      `<path d="${line} L ${w} ${h} L 0 ${h} Z" fill="url(#${gid})"/>` +
-      `<path d="${line}" fill="none" stroke="#a5b0ff" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` +
+      `<path class="ar" d="${line} L ${w} ${h} L 0 ${h} Z"/><path class="ln" d="${line}"/></svg>` +
       `<div class="cp-spark-l">${MON().map(m => `<span>${E(Array.from(m)[0])}</span>`).join('')}</div></div>`;
   }
   function heroAvatarCss() {
@@ -263,20 +277,12 @@
     return bg && bg.startsWith('url(') ? bg : '';
   }
 
-  // ── count-ups & confetti ──────────────────────────────────────────
+  // ── count-ups (shared with the Home totals, see ui/enhance.js) & confetti ──
   function countUps(root) {
+    if (window.UIX && UIX.countUp) { UIX.countUp(root, 260); return; }
     $$('[data-count]', root).forEach(el => {
       const to = Number(el.dataset.count) || 0, dec = Number(el.dataset.dec) || 0;
-      const f = v => dec ? v.toLocaleString(loc(), { minimumFractionDigits: dec, maximumFractionDigits: dec }) : nf(v);
-      if (RM) { el.textContent = f(to); return; }
-      const T = Math.min(1900, 700 + Math.log10(to + 1) * 320), start = performance.now() + 260;
-      el.textContent = f(0);
-      (function step(now) {
-        if (!el.isConnected) return;
-        const p = Math.max(0, Math.min(1, (now - start) / T));
-        el.textContent = f(to * (p === 1 ? 1 : 1 - Math.pow(2, -10 * p)));
-        if (p < 1) requestAnimationFrame(step);
-      })(performance.now());
+      el.textContent = dec ? to.toLocaleString(loc(), { minimumFractionDigits: dec, maximumFractionDigits: dec }) : nf(to);
     });
   }
   const FX = { parts: [], raf: 0 };
@@ -289,10 +295,10 @@
     if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const cols = ['#5865f2', '#eb459e', '#fee75c', '#57f287', '#ffffff', '#00d4ff', '#b245e8'];
+    const cols = ['#eceae4', '#a3aaff', '#f5b83d', '#3ecf8e', '#38c6d9'];   // paper + the section inks
     const cx = f.left - r.left + f.width / 2, cy = f.top - r.top + f.height * 0.36;
-    for (let i = 0; i < (n || 140); i++) {
-      const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 10;
+    for (let i = 0; i < (n || 100); i++) {
+      const a = Math.random() * Math.PI * 2, sp = 3 + Math.random() * 9;
       FX.parts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 6, g: 0.2 + Math.random() * 0.14,
         w: 6 + Math.random() * 7, h: 4 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4,
         c: cols[i % cols.length], life: 0, max: 100 + Math.random() * 70 });
@@ -353,28 +359,70 @@
     const q1 = q(0.25), q2 = q(0.5), q3 = q(0.8);
     return x => (x <= 0 ? 0 : x <= q1 ? 1 : x <= q2 ? 2 : x <= q3 ? 3 : 4);
   }
-  function heatmapHtml(year, mini) {
+  function yearDays(year) {
+    const y = Number(year), days = [];
+    for (let d = new Date(y, 0, 1); d.getFullYear() === y; d.setDate(d.getDate() + 1)) days.push(new Date(d));
+    return days;
+  }
+  // Home calendar. Each cell carries its own tooltip text for ui/enhance.js.
+  function heatmapHtml(year) {
     const y = Number(year), jan1 = new Date(y, 0, 1), off = (jan1.getDay() + 6) % 7;
-    const days = [];
-    for (let d = new Date(jan1); d.getFullYear() === y; d.setDate(d.getDate() + 1)) days.push(new Date(d));
+    const days = yearDays(y);
     const counts = days.map(d => (HM[keyOf(d)] || [0])[0]);
     const lv = levels(counts), today = keyOf(new Date());
-    const weeks = Math.ceil((off + days.length) / 7), c0 = mini ? 1 : 2, r0 = mini ? 1 : 2;
+    const weeks = Math.ceil((off + days.length) / 7);
+    const mon = MON(), wd = WD(), long = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
     let html = '';
-    if (!mini) {
-      const mon = MON(), wd = WD();
-      for (let m = 0; m < 12; m++) {
-        const idx = off + Math.round((new Date(y, m, 1) - jan1) / 864e5);
-        html += `<span class="m" style="grid-column:${Math.floor(idx / 7) + c0}">${E(mon[m])}</span>`;
-      }
-      [0, 2, 4].forEach(r => { html += `<span class="w" style="grid-row:${r + r0}">${E(wd[r])}</span>`; });
+    for (let m = 0; m < 12; m++) {
+      const idx = off + Math.round((new Date(y, m, 1) - jan1) / 864e5);
+      html += `<span class="m" style="grid-column:${Math.floor(idx / 7) + 2}">${E(mon[m])}</span>`;
     }
+    [0, 2, 4].forEach(r => { html += `<span class="w" style="grid-row:${r + 2}">${E(wd[r])}</span>`; });
     days.forEach((d, i) => {
-      const idx = off + i, w = Math.floor(idx / 7), r = idx % 7, k = keyOf(d);
-      html += `<i class="c l${lv(counts[i])}${k === today ? ' today' : ''}" style="grid-column:${w + c0};grid-row:${r + r0};--i:${w}" data-day="${k}" data-n="${counts[i]}"></i>`;
+      const idx = off + i, w = Math.floor(idx / 7), r = idx % 7, k = keyOf(d), n = counts[i];
+      const tipText = n ? tx('hm_tip', { n: nf(n), d: fmtDay(k, long) }) : tx('hm_tip0', { d: fmtDay(k, long) });
+      html += `<i class="c l${lv(n)}${k === today ? ' today' : ''}" style="grid-column:${w + 2};grid-row:${r + 2};--i:${w}" data-day="${k}" data-n="${n}" data-uix-tip="${E(tipText)}"></i>`;
     });
-    const cols = mini ? `repeat(${weeks},1fr)` : `28px repeat(${weeks},13px)`;
-    return `<div class="cp-hm${mini ? ' mini' : ''}${RM ? '' : ' anim'}" style="grid-template-columns:${cols}">${html}</div>`;
+    return `<div class="cp-hm${RM ? '' : ' anim'}" style="grid-template-columns:28px repeat(${weeks},12px)">${html}</div>`;
+  }
+  // Rhythm slide: the year as one line per day, with the busiest day and the
+  // longest streak marked on it (the Home calendar already shows the grid).
+  function barcodeHtml(y) {
+    const days = yearDays(y.year), N = days.length;
+    const counts = days.map(d => (HM[keyOf(d)] || [0])[0]);
+    const mx = Math.max(1, ...counts), end = y.range && y.range[1] ? String(y.range[1]).slice(0, 10) : '9999';
+    const busy = y.busiest ? days.findIndex(d => keyOf(d) === String(y.busiest[0]).slice(0, 10)) : -1;
+    let bars = '';
+    days.forEach((d, i) => {
+      if (keyOf(d) > end) return;                                   // days after the export
+      const c = counts[i], h = c ? 14 + 86 * Math.sqrt(c / mx) : 3;
+      bars += `<rect x="${(i + 0.14).toFixed(2)}" y="${(100 - h).toFixed(1)}" width=".72" height="${h.toFixed(1)}"${!c ? ' class="z"' : i === busy ? ' class="top"' : ''}/>`;
+    });
+    const pct = i => ((i + 0.5) / N * 100).toFixed(2);
+    const mon = MON();
+    let months = '';
+    for (let m = 0; m < 12; m += 1) {
+      const i = Math.round((new Date(Number(y.year), m, 1) - days[0]) / 864e5);
+      if (m % 2 === 0) months += `<span style="left:${(i / N * 100).toFixed(2)}%">${E(mon[m])}</span>`;
+    }
+    let mark = '';
+    if (busy >= 0) {
+      const right = busy > N * 0.55;
+      mark = `<button class="cp-mark click${right ? ' r' : ''}" type="button" style="left:${pct(busy)}%" data-act="day" data-day="${E(keyOf(days[busy]))}">` +
+        `<span>${t('an_busy', { n: nf(y.busiest[1]), d: fmtShort(y.busiest[0]) })}</span></button>`;
+    }
+    let streak = '';
+    const st = y.streak;
+    if (st && st.len > 1) {
+      const a = days.findIndex(d => keyOf(d) === String(st.start).slice(0, 10));
+      if (a >= 0) {
+        const w = Math.max(0.6, (st.len / N) * 100), right = a > N * 0.55;
+        streak = `<div class="cp-streak${right ? ' r' : ''}" style="left:${(a / N * 100).toFixed(2)}%;width:${w.toFixed(2)}%">` +
+          `<span>${t('an_streak', { n: nf(st.len), a: fmtShort(st.start), b: fmtShort(st.end) })}</span></div>`;
+      }
+    }
+    return `${mark}<svg class="scan" viewBox="0 0 ${N} 100" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>` +
+      `<div class="cp-code-m">${months}</div><div class="cp-code-foot">${streak}</div>`;
   }
   function yearStreak(year) {
     let best = 0, cur = 0, prev = null;
@@ -436,7 +484,7 @@
       `<button class="cp-pop-btn" type="button" data-act="open" data-ch="${E(p.ch)}">💬 ${t('open_chat')}</button></div>`;
   }
   function popGroup(g, y) {
-    return popHead('<div style="font-size:34px">👥</div>', E(g.name), t('crew_meta', { n: nf(g.msgs), m: g.members })) +
+    return popHead('<div class="cp-pop-ico">👥</div>', E(g.name), t('crew_meta', { n: nf(g.msgs), m: g.members })) +
       `<div class="cp-pop-body"><div class="cp-pop-stats">` +
       `<div><b>${nf(g.msgs)}</b><span>${t('msgs_in', { y: y.year })}</span></div>` +
       `<div><b>${g.call_ms ? hrs(g.call_ms) + 'h' : '—'}</b><span>${t('call_time')}</span></div></div>` +
@@ -447,7 +495,7 @@
     const key = 'g:' + (s.gid || s.name);
     const top = (y.top_channels || []).find(c => (s.gid && c.gid === s.gid) || (!s.gid && c.server === s.name));
     const canDetail = s.gid && (typeof SERVERS !== 'undefined') && SERVERS[s.gid] && has('openSrvDetail');
-    return popHead(srvIcon(s.gid, s.name, 46).replace('class="si"', 'class="si" style="border-radius:14px"'), E(s.name), '') +
+    return popHead(srvIcon(s.gid, s.name, 46), E(s.name), '') +
       `<div class="cp-pop-body"><div class="cp-pop-stats">` +
       `<div><b>${nf(s.msgs)}</b><span>${t('msgs_in', { y: y.year })}</span></div>` +
       `<div><b>${s.voice_ms ? hrs(s.voice_ms) : '—'}</b><span>${t('voice_h')}</span></div></div>` +
@@ -461,21 +509,10 @@
     const rows = (rec[1] || []).map(([c, n]) =>
       `<button class="cp-pop-row" type="button" data-act="open" data-ch="${E(c)}" data-day="${E(day)}">` +
       `<span>${chIcon(c)}</span><span class="n">${E(chName(c))}${CH[c] && CH[c].type !== 'DM' && CH[c].server ? ' · ' + E(CH[c].server) : ''}</span><span class="c">${nf(n)}</span></button>`).join('');
-    return popHead('<div style="font-size:30px">📅</div>',
+    return popHead('<div class="cp-pop-ico">📅</div>',
       E(fmtDay(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })), t('n_msgs', { n: nf(rec[0]) })) +
       `<div class="cp-pop-body">${rows ? `<div class="cp-pop-lbl">${t('top_channels_day')}</div><div class="cp-pop-list">${rows}</div>` : ''}</div>`;
   }
-  const TIP = { el: null };
-  function tip(text, x, y) {
-    const el = TIP.el || (TIP.el = $('#cp-tip'));
-    if (!el) return;
-    if (text == null) { el.hidden = true; return; }
-    el.textContent = text; el.hidden = false;
-    const r = el.getBoundingClientRect();
-    el.style.left = Math.min(window.innerWidth - r.width - 8, Math.max(8, x - r.width / 2)) + 'px';
-    el.style.top = Math.max(8, y - r.height - 12) + 'px';
-  }
-
   // ── jump to a channel / day / message ─────────────────────────────
   function openChannelAt(chId, o) {
     o = o || {};
@@ -533,9 +570,9 @@
 
   // ── story engine ──────────────────────────────────────────────────
   const S = { open: false, year: null, slides: [], i: 0, el: null, elapsed: 0, last: 0, raf: 0,
-    paused: false, hold: false, popPause: false, hidden: false, lastFocus: null,
+    paused: false, hold: false, popPause: false, menuPause: false, sheetPause: false, hidden: false, lastFocus: null,
     shareHide: false, shareUrl: '', shareBlob: null };
-  const isPaused = () => S.paused || S.hold || S.popPause || S.hidden;
+  const isPaused = () => S.paused || S.hold || S.popPause || S.menuPause || S.sheetPause || S.hidden;
   function defaultYear() {
     const now = String(new Date().getFullYear());
     const ok = y => { const d = DATA.data[y]; return d && (d.msgs >= 50 || (d.voice && d.voice.ms > 0)); };
@@ -571,13 +608,13 @@
     el.dataset.theme = sl.theme;
     el.setAttribute('aria-roledescription', 'slide');
     el.setAttribute('aria-label', `${i + 1} / ${S.slides.length}: ${sl.title()}`);
-    el.innerHTML = '<div class="cp-blob b1"></div><div class="cp-blob b2"></div>' + sl.html();
+    el.innerHTML = sl.html();
     stage.appendChild(el);
     if (old) {
       old.classList.remove('enter', 'back');
       old.classList.add('leave');
       if (back) old.classList.add('back');
-      setTimeout(() => old.remove(), RM || dir === 0 ? 0 : 470);
+      setTimeout(() => old.remove(), RM || dir === 0 ? 0 : 440);
     }
     S.el = el; S.i = i; S.elapsed = 0; S.last = 0;
     $('#cp-live').textContent = `${sl.title()} — ${i + 1} / ${S.slides.length}`;
@@ -594,19 +631,40 @@
     const b = $('#cp-pause');
     if (b) { b.textContent = v ? '▶' : '⏸'; b.setAttribute('aria-label', tx(v ? 'play' : 'pause')); b.title = tx(v ? 'play' : 'pause'); }
   }
-  function fillYearSelect() {
-    const sel = $('#cp-year');
-    sel.innerHTML = YEARS.slice().reverse().map(y => `<option value="${E(y)}">${E(y)}</option>`).join('');
-    sel.value = S.year || defaultYear();
-    sel.setAttribute('aria-label', 'Year');
+  // ── year picker: a listbox in the story's own type, with each year's size ──
+  const yearMenuOpen = () => { const m = $('#cp-year-menu'); return !!(m && !m.hidden); };
+  function fillYearMenu() {
+    const btn = $('#cp-year'), menu = $('#cp-year-menu');
+    if (!btn || !menu) return;
+    const mx = Math.max(1, ...YEARS.map(y => DATA.data[y].msgs || 0));
+    menu.innerHTML = YEARS.slice().reverse().map(y => {
+      const d = DATA.data[y];
+      return `<button class="cp-yo" type="button" role="option" aria-selected="${y === S.year}" data-year="${E(y)}">` +
+        `<b>${E(y)}</b><i style="--w:${Math.round(((d.msgs || 0) / mx) * 100)}%"></i>` +
+        `<span>${t('n_msgs', { n: nf(d.msgs || 0) })}${d.partial && d.range ? ', ' + t('until', { d: fmtShort(d.range[1]) }) : ''}</span></button>`;
+    }).join('');
+    btn.textContent = S.year;
+    btn.setAttribute('aria-label', tx('year_pick', { y: S.year }));
+  }
+  function toggleYearMenu(show, noFocus) {
+    const btn = $('#cp-year'), menu = $('#cp-year-menu');
+    if (!btn || !menu) return;
+    show = show === undefined ? menu.hidden : show;
+    if (show === !menu.hidden) return;
+    menu.hidden = !show;
+    btn.setAttribute('aria-expanded', String(show));
+    S.menuPause = show;
+    if (show) {
+      const cur = $('.cp-yo[aria-selected="true"]', menu) || $('.cp-yo', menu);
+      if (cur) { cur.focus({ preventScroll: true }); cur.scrollIntoView({ block: 'nearest' }); }
+    } else if (!noFocus) btn.focus({ preventScroll: true });
   }
   function setYear(year) {
     S.year = year;
     const y = DATA.data[year];
+    closeSheet(true);
     S.slides = buildSlides(y);
-    $('#cp-year').value = year;
-    const pt = $('#cp-partial');
-    if (y.partial) { pt.hidden = false; pt.textContent = tx('until', { d: fmtShort(y.range[1]) }); } else pt.hidden = true;
+    fillYearMenu();
     $('#cp-progress').innerHTML = S.slides.map((s, j) =>
       `<div class="cp-seg" data-j="${j}" title="${E(s.title())}"><i></i></div>`).join('');
     if (S.shareUrl) { URL.revokeObjectURL(S.shareUrl); S.shareUrl = ''; S.shareBlob = null; }
@@ -614,7 +672,7 @@
   }
   function labelControls() {
     const set = (id, k, txt) => { const b = $(id); if (!b) return; b.setAttribute('aria-label', tx(k)); b.title = tx(k); if (txt) b.textContent = txt; };
-    set('#cp-close', 'close', '✕'); set('#cp-prev', 'prev', '‹'); set('#cp-next', 'next', '›');
+    set('#cp-close', 'close', '✕'); set('#cp-prev', 'prev', '‹'); set('#cp-next', 'next', '›'); set('#cp-share', 'share');
     setPaused(S.paused);
   }
   function open(year) {
@@ -629,7 +687,7 @@
     const nb = $('#rail-cp-wrap .cp-new'); if (nb) nb.remove();
     labelControls(); setPaused(false);
     S.year = year || defaultYear();
-    fillYearSelect(); setYear(S.year);
+    setYear(S.year);
     cancelAnimationFrame(S.raf); S.last = 0; S.raf = requestAnimationFrame(loop);
     document.addEventListener('keydown', onKey, true);
     // Focus the card itself (not a button) so Space pauses instead of pressing ✕
@@ -637,12 +695,12 @@
   }
   function close(restoreFocus) {
     if (!S.open) return;
-    S.open = false; closePop(true); cancelAnimationFrame(S.raf);
+    S.open = false; closePop(true); toggleYearMenu(false, true); closeSheet(true); cancelAnimationFrame(S.raf);
     document.removeEventListener('keydown', onKey, true);
     const ov = $('#cp');
     ov.classList.remove('open'); ov.classList.add('closing');
     const app = $('#app'); if (app) app.inert = false;
-    setTimeout(() => { if (S.open) return; ov.hidden = true; ov.classList.remove('closing'); $('#cp-stage').innerHTML = ''; S.el = null; }, RM ? 0 : 300);
+    setTimeout(() => { if (S.open) return; ov.hidden = true; ov.classList.remove('closing'); $('#cp-stage').innerHTML = ''; S.el = null; }, RM ? 0 : 200);
     if (restoreFocus !== false && S.lastFocus && S.lastFocus.focus) { try { S.lastFocus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   }
   CP.open = open; CP.close = close;
@@ -654,8 +712,25 @@
   function onKey(e) {
     if (!S.open) return;
     const tag = (e.target && e.target.tagName) || '';
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (popOpen()) closePop(); else close(); return; }
-    if (tag === 'SELECT' || tag === 'INPUT') return;
+    if (e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation();
+      if (yearMenuOpen()) toggleYearMenu(false); else if (sheetOpen()) closeSheet(); else if (popOpen()) closePop(); else close();
+      return;
+    }
+    if (yearMenuOpen()) {                 // arrows move through the years; Enter/Space click the focused one
+      const items = $$('#cp-year-menu .cp-yo'), i = items.indexOf(document.activeElement), n = items.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const j = i < 0 ? 0 : (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+        if (items[j]) items[j].focus();
+      } else if (e.key === 'Home' || e.key === 'End') {
+        e.preventDefault();
+        const it = items[e.key === 'Home' ? 0 : n - 1]; if (it) it.focus();
+      } else if (e.key === 'Tab') toggleYearMenu(false, true);
+      return;
+    }
+    if (sheetOpen() || tag === 'SELECT' || tag === 'INPUT') return;
+    if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openSheet(); return; }
     if (e.key === 'Enter' && tag !== 'BUTTON') {
       const a = e.target.closest && e.target.closest('[data-act]');
       if (a) { e.preventDefault(); act(a); }
@@ -669,78 +744,100 @@
   }
 
   // ── slides ────────────────────────────────────────────────────────
+  // Each slide has its own layout, shaped by its data. Shared pieces are only
+  // the type styles (.cp-lead/.cp-h1/.cp-big) and the staggered .cp-a entrance.
+  const A = (d, cls) => `class="${cls ? cls + ' ' : ''}cp-a" style="--d:${d}"`;
   function barsHtml(vals) {
-    const mx = Math.max(1, ...vals), mon = MON();
+    const mx = Math.max(1, ...vals), mon = MON(), peak = vals.indexOf(mx);
     return `<div class="cp-bars">${vals.map((v, i) =>
-      `<i class="${v === mx && v ? 'peak' : ''}" style="--h:${Math.max(3, (v / mx) * 100)}%;--i:${i}" title="${E(mon[i])}: ${nf(v)}"></i>`).join('')}</div>` +
-      `<div class="cp-bars-l">${mon.map(m => `<span>${E(m)}</span>`).join('')}</div>`;
+      `<i class="${i === peak && v ? 'peak' : ''}" style="--h:${Math.max(2, (v / mx) * 100)}%;--i:${i}" title="${E(mon[i])}: ${nf(v)}">` +
+      (i === peak && v ? `<b>${nf(v)}</b>` : '') + `</i>`).join('')}</div>` +
+      `<div class="cp-bars-l">${mon.map(m => `<span>${E(Array.from(m)[0])}</span>`).join('')}</div>`;
   }
   function clockSvg(hours) {
     const mx = Math.max(1, ...hours), peak = hours.indexOf(Math.max(...hours));
-    let s = '<svg viewBox="-130 -130 260 260" aria-hidden="true">';
+    let s = '<svg viewBox="-130 -130 260 260" aria-hidden="true"><circle class="ring" r="44"/>';
     hours.forEach((v, h) => {
-      const a = (h / 24) * Math.PI * 2 - Math.PI / 2, r0 = 48, len = 6 + (v / mx) * 62;
+      const a = (h / 24) * Math.PI * 2 - Math.PI / 2, r0 = 50, len = 4 + (v / mx) * 64;
       const x1 = Math.cos(a) * r0, y1 = Math.sin(a) * r0, x2 = Math.cos(a) * (r0 + len), y2 = Math.sin(a) * (r0 + len);
       s += `<line class="ray${h === peak && v ? ' peak' : ''}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="--len:${len.toFixed(1)};--i:${h}"/>`;
     });
     [0, 6, 12, 18].forEach(h => {
       const a = (h / 24) * Math.PI * 2 - Math.PI / 2;
-      s += `<text class="tick" x="${(Math.cos(a) * 124).toFixed(1)}" y="${(Math.sin(a) * 124 + 4).toFixed(1)}" text-anchor="middle">${pad(h)}</text>`;
+      s += `<text class="tick" x="${(Math.cos(a) * 28).toFixed(1)}" y="${(Math.sin(a) * 28 + 3.5).toFixed(1)}" text-anchor="middle">${pad(h)}</text>`;
     });
     return s + '</svg>';
   }
-  const card = (e, v, k, extra) => `<div class="cp-card${extra ? ' ' + extra : ''}">${e ? `<div class="e">${e}</div>` : ''}<div class="v">${v}</div><div class="k">${k}</div></div>`;
+  // A round paper seal: the persona's name runs round the edge, its emoji in the middle.
+  let sealN = 0;
+  function sealHtml(P) {
+    const id = 'cpseal' + (++sealN);
+    let ring = '';
+    while (ring.length < 46) ring += P.title + ' ✦ ';
+    return `<div class="cp-seal"><svg viewBox="0 0 128 128" aria-hidden="true"><defs><path id="${id}" d="M64,64 m-50,0 a50,50 0 1,1 100,0 a50,50 0 1,1 -100,0"/></defs>` +
+      `<text><textPath href="#${id}" textLength="312" lengthAdjust="spacing">${E(ring)}</textPath></text></svg><div class="pe">${P.e}</div></div>`;
+  }
+  function rangeText(y) {
+    const r = y.range || [];
+    if (!r[0] || !r[1]) return '';
+    return fmtDay(r[0], { day: 'numeric', month: 'long' }) + ' – ' + fmtDay(r[1]);
+  }
+  function rangeDays(y) {
+    const r = y.range || [];
+    if (r[0] && r[1]) return Math.round((dayDate(r[1]) - dayDate(r[0])) / 864e5) + 1;
+    return yearDays(y.year).length;
+  }
 
   function buildSlides(y) {
     const L = [];
     const name = USER.global_name || USER.username || '';
     const P = persona(y);
-    // 1 ─ intro
-    L.push({ key: 'intro', theme: 'intro', dur: 5500, title: () => tx('s_intro_t', { y: y.year }),
+    // 1 ─ intro: a cover — who, the year set huge, the dates it covers
+    L.push({ key: 'intro', theme: 'intro', dur: 5000, title: () => tx('s_intro_t', { y: y.year }),
       html: () => {
         const bg = heroAvatarCss();
-        return `<div class="cp-av cp-pop-in"${bg ? ` style="background-image:${E(bg)}"` : ''}>${bg ? '' : E(initials(name))}</div>` +
-          `<div class="cp-kicker cp-a" style="--d:250">${t('k_checkpoint')}</div>` +
-          `<div class="cp-year-big cp-a" style="--d:380">${E(y.year)}</div>` +
-          `<div class="cp-h1 cp-a" style="--d:560">${t('s_intro_h', { name })}</div>` +
-          `<div class="cp-sub cp-a" style="--d:740">${t('s_intro_sub', { n: nf(y.msgs), d: nf(y.active_days) })}</div>` +
+        return `<div class="cp-cover-who cp-a"><div class="cp-cover-av"${bg ? ` style="background-image:${E(bg)}"` : ''}>${bg ? '' : E(initials(name))}</div>` +
+          `<span>@${E(USER.username || '')}</span></div>` +
+          `<div class="cp-finish" aria-hidden="true"></div>` +
+          `<div class="cp-year-big" aria-label="${E(y.year)}">${Array.from(String(y.year)).map((c, i) => `<span style="--i:${i}">${E(c)}</span>`).join('')}</div>` +
+          `<div ${A(520, 'cp-h1')}>${t('s_intro_h', { name })}</div>` +
+          `<div ${A(640, 'cp-range')}>${E(rangeText(y))}</div>` +
           `<div class="cp-hint">${t('hint_tap')}</div>`;
-      },
-      after: () => setTimeout(() => S.open && confetti(170), 450) });
-    // 2 ─ messages
+      } });
+    // 2 ─ messages: the figure, a ledger row, then the months as a chart
     const delta = y.prev && y.prev.msgs ? Math.round(((y.msgs - y.prev.msgs) / y.prev.msgs) * 100) : null;
     L.push({ key: 'msgs', theme: 'msgs', dur: 8000, title: () => tx('s_msgs_t'),
-      html: () => `<div class="cp-kicker cp-a">${t('s_msgs_k', { y: y.year })}</div>` +
-        `<div class="cp-big cp-a" style="--d:120" data-count="${y.msgs}">0</div>` +
-        `<div class="cp-h2 cp-a" style="--d:220">${t('messages')}</div>` +
-        (delta !== null ? `<div class="cp-pill ${delta >= 0 ? 'up' : 'down'} cp-a" style="--d:420">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}% ${t('vs_prev', { y: y.prev.year })}</div>` : '') +
-        `<div class="cp-grid cp-a" style="--d:620">` +
-        card('📝', `<span data-count="${y.words}">0</span>`, t('words')) +
-        card('📆', nf(y.active_days), t('active_days')) +
-        card('⚡', nf(y.active_days ? y.msgs / y.active_days : 0), t('per_day')) +
-        card('📎', nf(y.attachments), t('attachments')) + `</div>` +
-        `<div class="cp-a" style="--d:820">${barsHtml(y.monthly || [])}</div>` });
-    // 3 ─ rhythm
+      html: () => `<div ${A(0, 'cp-lead')}>${t('s_msgs_k', { y: y.year })}</div>` +
+        `<div ${A(80, 'cp-big')} data-count="${y.msgs}">0</div>` +
+        `<div ${A(160, 'cp-unit')}>${t('messages')}</div>` +
+        (delta !== null ? `<div ${A(300, 'cp-delta ' + (delta >= 0 ? 'up' : 'down'))}><b>${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}%</b> ${t('vs_prev', { y: y.prev.year })}</div>` : '') +
+        `<div ${A(420, 'cp-figs')}>` +
+        `<div><b data-count="${y.words || 0}">0</b><span>${t('words')}</span></div>` +
+        `<div><b>${nf(y.active_days ? y.msgs / y.active_days : 0)}</b><span>${t('per_day')}</span></div>` +
+        `<div><b>${nf(y.attachments)}</b><span>${t('attachments')}</span></div></div>` +
+        `<div ${A(520, 'cp-months')}>${barsHtml(y.monthly || [])}</div>` });
+    // 3 ─ rhythm: days present, and the year drawn as one line per day
     if (y.active_days) L.push({ key: 'rhythm', theme: 'rhythm', dur: 8500, title: () => tx('s_rhythm_t'),
-      html: () => `<div class="cp-kicker cp-a">${t('s_rhythm_k')}</div>` +
-        `<div class="cp-h1 cp-a" style="--d:120">${t('s_rhythm_h', { n: nf(y.active_days) })}</div>` +
-        `<div class="cp-grid cp-a" style="--d:300">` +
-        (y.busiest ? `<div class="cp-card click" data-act="day" data-day="${E(y.busiest[0])}" tabindex="0" role="button"><div class="e">📈</div><div class="v">${t('n_msgs', { n: nf(y.busiest[1]) })}</div><div class="k">${t('busiest_day', { d: fmtDay(y.busiest[0], { weekday: 'long', day: 'numeric', month: 'long' }) })}</div></div>` : '') +
-        (y.streak && y.streak.len ? card('🔥', t('n_days', { n: nf(y.streak.len) }), t('streak_k', { a: fmtShort(y.streak.start), b: fmtShort(y.streak.end) })) : '') +
-        `</div><div class="cp-a" style="--d:480">${heatmapHtml(y.year, true)}</div>` +
-        `<div class="cp-small cp-a" style="--d:650">${t('s_rhythm_foot')}</div>` });
-    // 4 ─ clock + persona
+      html: () => `<div ${A(0, 'cp-lead')}>${t('s_rhythm_k')}</div>` +
+        `<div ${A(80, 'cp-big')} data-count="${y.active_days}">0</div>` +
+        `<div ${A(160, 'cp-unit')}>${t('s_rhythm_h', { t: nf(rangeDays(y)) })}</div>` +
+        `<div ${A(260, 'cp-code')}>${barcodeHtml(y)}<div class="cp-code-id"><span>CHECKPOINT ${E(y.year)}</span>` +
+        `<span>${nf(y.active_days)} / ${nf(rangeDays(y))}</span></div></div>` +
+        `<div ${A(700, 'cp-note')}>${t('s_rhythm_foot')}</div>` });
+    // 4 ─ clock: the 24-hour dial beside the busiest hour, then the persona stamp
     if (y.msgs) L.push({ key: 'clock', theme: 'clock', dur: 9500, title: () => tx('s_clock_t'),
       html: () => {
         const H = y.hours || new Array(24).fill(0), W = y.weekdays || new Array(7).fill(0);
         const peak = H.indexOf(Math.max(...H)), wmx = Math.max(1, ...W), wd = WD();
-        return `<div class="cp-kicker cp-a">${t('s_clock_k')}</div>` +
-          `<div class="cp-clock cp-a" style="--d:80">${clockSvg(H)}<div class="cp-clock-c"><div><b>${pad(peak)}:00</b><span>${t('peak_hour')}</span></div></div></div>` +
-          `<div class="cp-wd cp-a" style="--d:250">${W.map((v, i) => `<div><i class="${v === wmx ? 'peak' : ''}" style="--h:${Math.max(6, (v / wmx) * 100)}%;--i:${i}"></i><span>${E(wd[i])}</span></div>`).join('')}</div>` +
-          `<div class="cp-persona" style="--d:1600"><div class="pe">${P.e}</div><div class="pt">${E(P.title)}</div><div class="pd">${E(P.desc)}</div>` +
+        return `<div ${A(0, 'cp-lead')}>${t('s_clock_k')}</div>` +
+          `<div class="cp-clockrow"><div ${A(60, 'cp-clock')}>${clockSvg(H)}</div>` +
+          `<div ${A(200)}><div class="cp-peak"><b>${pad(peak)}:00</b><span>${t('peak_hour')}</span></div>` +
+          `<div class="cp-wd">${W.map((v, i) => `<div><i class="${v === wmx ? 'peak' : ''}" style="--h:${Math.max(4, (v / wmx) * 100)}%;--i:${i}"></i><span>${E(Array.from(wd[i])[0])}</span></div>`).join('')}</div></div></div>` +
+          `<div class="cp-persona" style="--d:1500">${sealHtml(P)}` +
+          `<div class="cp-persona-t"><div class="pk">${t('your_type')}</div><div class="pt">${E(P.title)}</div><div class="pd">${E(P.desc)}</div></div>` +
           (P.traits.length ? `<div class="cp-traits">${P.traits.map(x => `<span class="cp-trait">${E(x)}</span>`).join('')}</div>` : '') + `</div>`;
       } });
-    // 5 ─ voice
+    // 5 ─ voice: hours, how the time split, and a short ledger
     const v = y.voice;
     if (v && v.ms > 0) L.push({ key: 'voice', theme: 'voice', dur: 9000, title: () => tx('s_voice_t'),
       html: () => {
@@ -748,149 +845,204 @@
         const sp = talk ? Math.round((v.speaking_ms / talk) * 100) : 0;
         const dmp = v.ms ? Math.round((v.dm_ms / v.ms) * 100) : 0;
         const lg = v.longest || {};
-        return `<div class="cp-kicker cp-a">${t('s_voice_k')}</div>` +
-          `<div class="cp-big cp-a" style="--d:120" data-count="${(v.ms / 3600000).toFixed(1)}" data-dec="${v.ms < 36000000 ? 1 : 0}">0</div>` +
-          `<div class="cp-h2 cp-a" style="--d:220">${t('hours_in_voice')}</div>` +
-          `<div class="cp-sub cp-a" style="--d:320">${v.ms >= 86400000 ? t('voice_days', { n: nf1(v.ms / 86400000) }) : t('voice_min', { n: nf(v.ms / 60000) })}</div>` +
-          `<div class="cp-grid cp-a" style="--d:520">` +
-          card('🎧', nf(v.sessions), t('sessions')) +
-          (lg.ms ? card('⏱️', E(dur(lg.ms)), t('longest_call') + (lg.where ? ' · ' + E(lg.where) : '') + (lg.ts ? ' · ' + E(fmtShort(lg.ts)) : '')) : '') +
-          (v.stream_ms ? card('📺', hrs(v.stream_ms) + 'h', t('golive')) : '') +
-          (v.dm_ms && v.server_ms ? '' : card('📞', hrs(v.dm_ms || v.server_ms) + 'h', v.dm_ms ? t('dm_calls') : t('server_voice'))) +
-          `</div>` +
-          (v.dm_ms && v.server_ms ? `<div class="cp-a" style="--d:760"><div class="cp-split"><i style="width:${dmp}%;background:#fff"></i><i style="width:${100 - dmp}%;background:rgba(255,255,255,.42)"></i></div>` +
-            `<div class="cp-split-l"><span>📞 ${hrs(v.dm_ms)}h ${t('dm_calls')}</span><span>🔊 ${hrs(v.server_ms)}h ${t('server_voice')}</span></div></div>` : '') +
-          (talk ? `<div class="cp-a" style="--d:900"><div class="cp-split"><i style="width:${sp}%;background:#a7f3d0"></i><i style="width:${100 - sp}%;background:rgba(167,243,208,.35)"></i></div>` +
-            `<div class="cp-split-l"><span>🗣️ ${t('talked')} ${sp}%</span><span>👂 ${t('listened')} ${100 - sp}%</span></div></div>` : '');
+        const split = (a, b, la, lb, d) => `<div ${A(d)}><div class="cp-split-l"><span>${la}</span><span>${lb}</span></div>` +
+          `<div class="cp-split"><i style="width:${a}%"></i><i style="width:${b}%"></i></div></div>`;
+        const row = (k, val, small) => `<div><dt>${k}</dt><dd>${val}${small ? `<small>${small}</small>` : ''}</dd></div>`;
+        return `<div ${A(0, 'cp-lead')}>${t('s_voice_k')}</div>` +
+          `<div ${A(80, 'cp-big')} data-count="${(v.ms / 3600000).toFixed(1)}" data-dec="${v.ms < 36000000 ? 1 : 0}">0</div>` +
+          `<div ${A(160, 'cp-unit')}>${t('hours')}</div>` +
+          (v.ms >= 86400000 ? `<div ${A(240, 'cp-sub')}>${t('voice_days', { n: nf1(v.ms / 86400000) })}</div>` : '') +
+          `<div class="cp-splits">` +
+          (talk ? split(sp, 100 - sp, `🗣️ ${t('talked')} <b>${sp}%</b>`, `${t('listened')} <b>${100 - sp}%</b> 👂`, 360) : '') +
+          (v.dm_ms && v.server_ms ? split(dmp, 100 - dmp, `📞 ${t('dm_calls')} <b>${hrs(v.dm_ms)}h</b>`, `<b>${hrs(v.server_ms)}h</b> ${t('server_voice')} 🔊`, 460) : '') +
+          `</div><dl ${A(560, 'cp-dl')}>` +
+          row(t('sessions'), nf(v.sessions)) +
+          (lg.ms ? row(t('longest_call'), E(dur(lg.ms)), [lg.where ? E(lg.where) : '', lg.ts ? E(fmtShort(lg.ts)) : ''].filter(Boolean).join(', ')) : '') +
+          (v.stream_ms ? row(t('golive'), hrs(v.stream_ms) + 'h') : '') +
+          (v.dm_ms && v.server_ms ? '' : row(v.dm_ms ? t('dm_calls') : t('server_voice'), hrs(v.dm_ms || v.server_ms) + 'h')) +
+          `</dl>`;
       } });
-    // 6 ─ sidekick
+    // 6 ─ sidekick: a card that turns over
     const ppl = y.people || [];
     if (ppl[0]) {
       const p = ppl[0];
       L.push({ key: 'sidekick', theme: 'sidekick', dur: 9000, title: () => tx('s_side_t'),
-        html: () => `<div class="cp-kicker cp-a">${t('s_side_k')}</div>` +
-          `<div class="cp-h1 cp-a" style="--d:100">${t('s_side_h')}</div>` +
-          `<div class="cp-flip cp-a" style="--d:240" data-act="flip" tabindex="0" role="button" aria-label="${t('reveal')}"><div class="cp-flip-in">` +
-          `<div class="cp-face front"><div class="qm">?</div><div class="cp-small">${t('tap_reveal')}</div></div>` +
-          `<div class="cp-face back click" data-act="person" data-i="0">${avatarHtml(p.id, nameOf(p), 104)}<div class="nm">${E(nameOf(p))}</div>` +
+        html: () => `<div ${A(0, 'cp-lead')}>${t('s_side_k')}</div>` +
+          `<div ${A(80, 'cp-h1')}>${t('s_side_h')}</div>` +
+          `<div ${A(200, 'cp-flip')} data-act="flip" tabindex="0" role="button" aria-label="${t('reveal')}"><div class="cp-flip-in">` +
+          `<div class="cp-face front"><div class="qm">?</div><div class="cp-note">${t('tap_reveal')}</div></div>` +
+          `<div class="cp-face back click" data-act="person" data-i="0">${avatarHtml(p.id, nameOf(p), 96)}<div class="nm">${E(nameOf(p))}</div>` +
           `<div class="st"><div><b>${nf(p.msgs)}</b>${t('messages')}</div>${p.call_ms ? `<div><b>${hrs(p.call_ms)}</b>${t('h_calls')}</div>` : ''}</div>` +
-          (p.since ? `<div class="cp-small">${t('since', { d: fmtDay(p.since, { month: 'long', year: 'numeric' }) })}</div>` : '') +
-          `</div></div></div><div class="cp-small cp-a" style="--d:520">${t('side_note')}</div>`,
+          (p.since ? `<div class="cp-note">${t('since', { d: fmtDay(p.since, { month: 'long', year: 'numeric' }) })}</div>` : '') +
+          `</div></div></div><div ${A(480, 'cp-note')}>${t('side_note')}</div>`,
         after: el => setTimeout(() => {
           const f = $('.cp-flip', el);
-          if (f && el.isConnected && !f.classList.contains('flipped')) { f.classList.add('flipped'); confetti(90); }
-        }, RM ? 0 : 1600) });
+          if (f && el.isConnected && !f.classList.contains('flipped')) f.classList.add('flipped');
+        }, RM ? 0 : 1400) });
     }
-    // 7 ─ squad
+    // 7 ─ squad: the crew as a stack of faces, then the standings (#1 was the sidekick)
     const squad = ppl.slice(1, 4), crew = (y.groups || [])[0];
     if (squad.length || crew) L.push({ key: 'squad', theme: 'squad', dur: 9000, title: () => tx('s_squad_t'),
-      html: () => `<div class="cp-kicker cp-a">${t('s_squad_k')}</div>` +
-        `<div class="cp-h1 cp-a" style="--d:100">${t('s_squad_h')}</div>` +
-        (squad.length ? `<div class="cp-squad">${squad.map((p, i) =>
-          `<div class="cp-mate click cp-pop-in" style="--d:${330 + i * 200}" data-act="person" data-i="${i + 1}" tabindex="0" role="button">` +
-          `<span class="rk">#${i + 2}</span>${avatarHtml(p.id, nameOf(p), 60)}<div class="nm">${E(nameOf(p))}</div>` +
-          `<div class="mt">${t('n_msgs_short', { n: nf(p.msgs) })}${p.call_ms ? ' · ' + hrs(p.call_ms) + 'h' : ''}</div></div>`).join('')}</div>` : '') +
-        (crew ? `<div class="cp-card cp-crew click cp-a" style="--d:${420 + squad.length * 200}" data-act="group" data-i="0" tabindex="0" role="button">` +
-          `<div class="ce">👥</div><div style="min-width:0"><div class="k">${t('your_crew')}</div><div class="v" style="font-size:18px">${E(crew.name)}</div>` +
-          `<div class="k">${t('crew_meta', { n: nf(crew.msgs), m: crew.members })}</div></div></div>` : '') +
-        `<div class="cp-small cp-a" style="--d:1200">${t('squad_note')}</div>` });
-    // 8 ─ servers
+      html: () => `<div ${A(0, 'cp-lead')}>${t('s_squad_k')}</div>` +
+        `<div ${A(80, 'cp-h1')}>${t('s_squad_h')}</div>` +
+        (squad.length ? `<div class="cp-stack">${squad.map((p, i) => `<span style="--i:${i}">${avatarHtml(p.id, nameOf(p), 72)}</span>`).join('')}</div>` : '') +
+        `<ol class="cp-rank">${squad.map((p, i) =>
+          `<li ${A(420 + i * 110, 'click')} data-act="person" data-i="${i + 1}" tabindex="0" role="button">` +
+          `<span class="rk">${pad(i + 2)}</span><span class="nm">${E(nameOf(p))}</span>` +
+          `<span class="mt">${t('n_msgs_short', { n: nf(p.msgs) })}${p.call_ms ? ', ' + hrs(p.call_ms) + 'h' : ''}</span></li>`).join('')}` +
+        (crew ? `<li ${A(420 + squad.length * 110, 'crew click')} data-act="group" data-i="0" tabindex="0" role="button">` +
+          `<span class="rk">👥</span><span class="nm">${E(crew.name)}</span><span class="mt">${t('crew_meta', { n: nf(crew.msgs), m: crew.members })}</span></li>` : '') +
+        `</ol><div ${A(900, 'cp-note')}>${t('squad_note')}</div>` });
+    // 8 ─ servers: a bar chart, home base first
     const srvs = y.top_servers || [];
     if (srvs.length) {
       const score = s => s.msgs + s.voice_ms / 60000, mx = Math.max(1, ...srvs.map(score));
       L.push({ key: 'servers', theme: 'servers', dur: 9000, title: () => tx('s_srv_t'),
-        html: () => `<div class="cp-kicker cp-a">${t('s_srv_k')}</div>` +
-          `<div class="cp-h1 cp-a" style="--d:100">${t('s_srv_h', { name: srvs[0].name })}</div>` +
-          `<div class="cp-srvs">${srvs.map((s, i) =>
-            `<div class="cp-srv click cp-a" style="--d:${240 + i * 110}" data-act="server" data-i="${i}" tabindex="0" role="button">${srvIcon(s.gid, s.name, 40)}` +
-            `<div class="sn"><span>${E(s.name)}</span><span>${t('n_msgs_short', { n: nf(s.msgs) })}${s.voice_ms ? ' · 🎙️ ' + hrs(s.voice_ms) + 'h' : ''}</span></div>` +
-            `<div class="cp-hbar"><i style="--w:${Math.max(4, (score(s) / mx) * 100)}%;--i:${i}"></i></div></div>`).join('')}</div>` +
-          (y.hangout ? `<div class="cp-card cp-a" style="--d:${320 + srvs.length * 110}" ><div class="k">🛋️ ${t('hangout')}</div>` +
-            `<div class="v" style="font-size:17px">🔊 ${E(y.hangout.name || tx('voice_channel'))}${y.hangout.server ? ' · ' + E(y.hangout.server) : ''}</div>` +
-            `<div class="k">${t('hangout_meta', { h: hrs(y.hangout.ms), n: nf(y.hangout.n) })}</div></div>` : '') });
+        html: () => `<div ${A(0, 'cp-lead')}>${t('s_srv_k')}</div>` +
+          `<div ${A(80, 'cp-h1')}>${t('s_srv_h', { name: srvs[0].name })}</div>` +
+          `<div class="cp-hbars">${srvs.map((s, i) =>
+            `<div ${A(200 + i * 90, 'cp-hrow click')} data-act="server" data-i="${i}" tabindex="0" role="button">${srvIcon(s.gid, s.name, 28)}` +
+            `<span class="sn">${E(s.name)}</span><span class="sv">${t('n_msgs_short', { n: nf(s.msgs) })}${s.voice_ms ? ', 🎙️ ' + hrs(s.voice_ms) + 'h' : ''}</span>` +
+            `<div class="cp-hbar"><i style="--w:${Math.max(3, (score(s) / mx) * 100)}%;--i:${i}"></i></div></div>`).join('')}</div>` +
+          (y.hangout ? `<div ${A(300 + srvs.length * 90, 'cp-hangout')}>🔊 ${t('hangout')}: <b>${E(y.hangout.name || tx('voice_channel'))}</b>` +
+            `${y.hangout.server ? ', ' + E(y.hangout.server) : ''}<span>${t('hangout_meta', { h: hrs(y.hangout.ms), n: nf(y.hangout.n) })}</span></div>` : '') });
     }
-    // 9 ─ emoji & words
+    // 9 ─ emoji: a podium, then the words set as a line of type
     const em = y.emoji || [], wds = y.words_top || [];
     if (em.length || wds.length) L.push({ key: 'emoji', theme: 'emoji', dur: 9000, title: () => tx('s_emo_t'),
       html: () => {
         const top = em.slice(0, 3), order = [1, 0, 2].filter(i => top[i]);
-        return `<div class="cp-kicker cp-a">${t('s_emo_k')}</div>` +
-          `<div class="cp-h1 cp-a" style="--d:100">${em.length ? t('s_emo_h') : t('s_words_h')}</div>` +
+        return `<div ${A(0, 'cp-lead')}>${t('s_emo_k')}</div>` +
+          `<div ${A(80, 'cp-h1')}>${em.length ? t('s_emo_h') : t('s_words_h')}</div>` +
           (top.length ? `<div class="cp-podium">${order.map(i =>
-            `<div class="cp-pod"><div class="pe" style="--d:${[600, 300, 0][i]}">${emo(top[i][0])}</div>` +
-            `<div class="pb" style="--h:${[150, 108, 78][i]}px;--d:${[300, 150, 0][i]}"><b>${i + 1}</b><span>${nf(top[i][1])}×</span></div></div>`).join('')}</div>` : '') +
-          (em.length > 3 ? `<div class="cp-small cp-a" style="--d:1150">${em.slice(3, 8).map(x => emo(x[0]) + ' ' + nf(x[1])).join(' &nbsp;·&nbsp; ')}</div>` : '') +
-          (wds.length ? `<div class="cp-pop-lbl cp-a" style="--d:1250">${t('top_words')}</div><div class="cp-chips">${wds.slice(0, 14).map((w, i) =>
-            `<span class="cp-chip" style="--i:${i};--s:${(1.25 - i * 0.03).toFixed(2)}">${E(w[0])}<small>${nf(w[1])}</small></span>`).join('')}</div>` : '');
+            `<div class="cp-pod"><div class="pe" style="--d:${[500, 250, 0][i]}">${emo(top[i][0])}</div>` +
+            `<div class="pb" style="--h:${[150, 108, 80][i]}px;--d:${[260, 130, 0][i]}"><b>${i + 1}</b><span>${nf(top[i][1])}×</span></div></div>`).join('')}</div>` : '') +
+          (em.length > 3 ? `<div ${A(1100, 'cp-more')}>${em.slice(3, 8).map(x => emo(x[0]) + ' ' + nf(x[1])).join('&emsp;')}</div>` : '') +
+          (wds.length ? `<div ${A(1150, 'cp-note')}>${t('top_words')}</div><div class="cp-words">${wds.slice(0, 14).map((w, i) =>
+            `<span style="--i:${i};--s:${(1.5 - i * 0.045).toFixed(2)}">${E(w[0])}<small>${nf(w[1])}</small></span>`).join('')}</div>` : '');
       } });
-    // 10 ─ games
+    // 10 ─ games: the year's main game large, the rest on a shelf
+    // (hours are all-time and already listed on Home, so only the top game shows them)
     const gm = y.games || [];
     if (gm.length) L.push({ key: 'games', theme: 'games', dur: 8000, title: () => tx('s_games_t'),
-      html: () => `<div class="cp-kicker cp-a">${t('s_games_k')}</div>` +
-        `<div class="cp-h1 cp-a" style="--d:100">${t('s_games_h', { name: gameName(gm[0]) })}</div>` +
-        `<div class="cp-glist">${gm.map((g, i) => `<div class="cp-grow cp-a" style="--d:${240 + i * 120}">${gameIcon(g, 44)}` +
-          `<div class="gn">${E(gameName(g))}</div><div class="gh">${nf1(g.hours)}h<small>${t('total_lbl')}</small></div></div>`).join('')}</div>` +
-        `<div class="cp-small cp-a" style="--d:${300 + gm.length * 120}">${t('games_note', { y: y.year })}</div>` });
-    // 11 ─ fun facts
+      html: () => `<div ${A(0, 'cp-lead')}>${t('s_games_k')}</div>` +
+        `<div ${A(80, 'cp-h1')}>${t('s_games_h', { name: gameName(gm[0]) })}</div>` +
+        `<div ${A(220, 'cp-gtop')}>${gameIcon(gm[0], 88)}<div class="gn">${E(gameName(gm[0]))}</div>` +
+        `<div class="gh">${nf1(gm[0].hours)}h <small>${t('total_lbl')}</small></div></div>` +
+        (gm.length > 1 ? `<div ${A(380, 'cp-shelf-l')}>${t('also_played')}</div><div class="cp-shelf">${gm.slice(1, 5).map((g, i) =>
+          `<div ${A(440 + i * 80)}>${gameIcon(g, 48)}<span>${E(gameName(g))}</span></div>`).join('')}</div>` : '') +
+        `<div ${A(700, 'cp-note')}>${t('games_note', { y: y.year })}</div>` });
+    // 11 ─ fun facts: printed like a receipt, then one message quoted
     const ev = y.events || {}, facts = [];
-    const f = (e, n, k) => { if (n) facts.push(card(e, nf(n), k)); };
+    const f = (e, n, k) => { if (n) facts.push([e, n, k]); };
     f('😂', y.laughs, t('f_laughs'));
     f('❓', y.questions, t('f_questions'));
     f('📢', y.caps, t('f_caps'));
-    if (y.links) facts.push(card('🔗', nf(y.links), y.domains && y.domains[0] ? t('f_links', { d: y.domains[0][0] }) : t('f_links0')));
+    if (y.links) facts.push(['🔗', y.links, y.domains && y.domains[0] ? t('f_links', { d: y.domains[0][0] }) : t('f_links0')]);
     f('👍', ev.add_reaction, t('f_react'));
     f('📱', ev.app_opened, t('f_opens'));
     f('✏️', ev.message_edited, t('f_edits'));
     f('⚡', (ev.slash_command_used || 0) + (ev.application_command_used || 0), t('f_slash'));
-    if (facts.length < 6) f('📎', y.attachments, t('f_att'));
-    const wide = [];
     const mn = (y.mentions || [])[0];
-    if (mn && mn[1]) wide.push(`<div class="cp-card wide"><div class="k">@ ${t('f_mention', { name: mn[1], n: nf(mn[2]) })}</div></div>`);
-    if (y.longest && y.longest.len > 40) wide.push(`<div class="cp-card wide click" data-act="msg" data-ch="${E(y.longest.ch)}" data-mid="${E(y.longest.id)}" tabindex="0" role="button">` +
-      `<div class="k">💬 ${t('f_longest', { n: nf(y.longest.len) })}</div><div class="cp-q">“${E(y.longest.preview)}”</div></div>`);
-    else if (y.first && y.first.preview) wide.push(`<div class="cp-card wide click" data-act="msg" data-ch="${E(y.first.ch)}" data-mid="${E(y.first.id)}" tabindex="0" role="button">` +
-      `<div class="k">🌱 ${t('f_first', { y: y.year, d: fmtShort(y.first.ts) })}</div><div class="cp-q">“${E(y.first.preview)}”</div></div>`);
+    let quote = '';
+    if (y.longest && y.longest.len > 40) quote = `<div ${A(900, 'cp-quote click')} data-act="msg" data-ch="${E(y.longest.ch)}" data-mid="${E(y.longest.id)}" tabindex="0" role="button">` +
+      `<div class="k">${t('f_longest', { n: nf(y.longest.len) })}</div><div class="cp-q">“${E(y.longest.preview)}”</div></div>`;
+    else if (y.first && y.first.preview) quote = `<div ${A(900, 'cp-quote click')} data-act="msg" data-ch="${E(y.first.ch)}" data-mid="${E(y.first.id)}" tabindex="0" role="button">` +
+      `<div class="k">${t('f_first', { y: y.year, d: fmtShort(y.first.ts) })}</div><div class="cp-q">“${E(y.first.preview)}”</div></div>`;
     if (facts.length >= 2) L.push({ key: 'fun', theme: 'fun', dur: 9500, title: () => tx('s_fun_t'),
-      html: () => `<div class="cp-kicker cp-a">${t('s_fun_k')}</div>` +
-        `<div class="cp-h1 cp-a" style="--d:100">${t('s_fun_h')}</div>` +
-        `<div class="cp-grid">${facts.slice(0, 6).map((h, i) => h.replace('class="cp-card"', `class="cp-card cp-pop-in" style="--d:${240 + i * 110}"`)).join('')}` +
-        wide.map((h, i) => h.replace('class="cp-card wide', `style="--d:${900 + i * 150}" class="cp-a cp-card wide`)).join('') + `</div>` });
+      html: () => `<div ${A(0, 'cp-lead')}>${t('s_fun_k')}</div>` +
+        `<div ${A(80, 'cp-h1')}>${t('s_fun_h')}</div>` +
+        `<div ${A(160, 'cp-receipt')}><div class="cp-receipt-h"><span>CHECKPOINT</span><span>${E(y.year)}</span></div>${facts.slice(0, 7).map(([e, n, k], i) =>
+          `<div class="cp-rc" style="--i:${i}"><span>${e} ${k}</span><i></i><b data-count="${n}">0</b></div>`).join('')}` +
+        (mn && mn[1] ? `<div class="cp-rc cp-rc-at" style="--i:${Math.min(7, facts.length)}"><span>@ ${t('f_mention', { name: mn[1] })}</span><i></i><b>${nf(mn[2])}×</b></div>` : '') +
+        `</div>${quote}` });
     // 12 ─ summary / share card
     L.push({ key: 'summary', theme: 'summary', dur: Infinity, title: () => tx('s_sum_t'),
-      html: () => `<div class="cp-kicker cp-a">${t('s_sum_k', { y: y.year })}</div>` +
-        `<div class="cp-share cp-a" style="--d:120"><img class="cp-share-img" id="cp-share-img" alt="${t('share_alt', { y: y.year })}">` +
-        `<div class="cp-actions"><button class="cp-act" type="button" data-act="save">⬇️ ${t('save_png')}</button>` +
-        (canCopy() ? `<button class="cp-act ghost" type="button" data-act="copy">📋 ${t('copy_img')}</button>` : '') +
-        `<button class="cp-act ghost" type="button" data-act="replay">↺ ${t('replay')}</button></div>` +
+      html: () => `<div ${A(0, 'cp-lead')}>${t('s_sum_k', { y: y.year })}</div>` +
+        `<div ${A(100, 'cp-share')}><img class="cp-share-img" id="cp-share-img" alt="${t('share_alt', { y: y.year })}">` +
+        `<div class="cp-actions"><button class="cp-act primary" type="button" data-act="save">${t('save_png')}</button>` +
+        (canCopy() ? `<button class="cp-act" type="button" data-act="copy">${t('copy_img')}</button>` : '') +
+        `<button class="cp-act" type="button" data-act="share">${t('share_all')}…</button>` +
+        `<button class="cp-act" type="button" data-act="replay">↺ ${t('replay')}</button></div>` +
         `<label class="cp-toggle"><input type="checkbox" data-act="hide"${S.shareHide ? ' checked' : ''}> ${t('hide_names')}</label></div>`,
-      after: () => { renderShare(y); if (!RM) setTimeout(() => S.open && confetti(120), 300); } });
+      // the one celebratory moment of the story
+      after: () => { renderShare(y); if (!RM) setTimeout(() => S.open && confetti(100), 260); } });
     return L;
   }
 
-  // ── share card (canvas) ───────────────────────────────────────────
+  // ── canvas kit: shared by the summary card, the story cards and the poster ──
   const canCopy = () => !!(navigator.clipboard && navigator.clipboard.write && window.ClipboardItem);
+  const toBlob = cv => new Promise((res, rej) => {
+    try { cv.toBlob(b => (b ? res(b) : rej(new Error('empty canvas'))), 'image/png'); } catch (e) { rej(e); }
+  });
+  const PAPER = '#f0ede4', PINK = '#19181c', PMUTED = '#6e6a61';
+  const CF = (w, s) => `${w} ${s}px "Sofia Sans", "Segoe UI", system-ui, sans-serif`;
+  const CD = (w, s) => `${w} ${s}px "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif`;
+  const CS = (w, s) => `italic ${w} ${s}px "Noto Serif Display", Georgia, serif`;
+  const CM = (w, s) => `${w} ${s}px "JetBrains Mono", Consolas, monospace`;
+  async function loadFonts() {
+    try {
+      if (document.fonts && document.fonts.load) {
+        await Promise.race([Promise.all([document.fonts.load(CD(900, 60)), document.fonts.load(CF(600, 30)),
+          document.fonts.load(CS(700, 60)), document.fonts.load(CM(500, 30))]), new Promise(r => setTimeout(r, 900))]);
+      }
+    } catch (e) { /* offline: the system fallbacks draw instead */ }
+  }
+  function mixHex(a, b, k) {
+    const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const x = p(a), z = p(b);
+    return '#' + x.map((v, i) => Math.round(v * k + z[i] * (1 - k)).toString(16).padStart(2, '0')).join('');
+  }
+  const cap = s => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+  function checker(c, x, y0, w, h, sq) {
+    for (let i = 0; i * sq < w; i++) {
+      for (let j = 0; j * sq < h; j++) {
+        c.fillStyle = (i + j) % 2 ? PAPER : PINK;
+        c.fillRect(x + i * sq, y0 + j * sq, Math.min(sq, w - i * sq), Math.min(sq, h - j * sq));
+      }
+    }
+  }
+  function hatch(c, color) {
+    const p = document.createElement('canvas'); p.width = p.height = 14;
+    const q = p.getContext('2d');
+    q.strokeStyle = color; q.lineWidth = 3.5; q.lineCap = 'square';
+    [[0, 14, 14, 0], [-7, 7, 7, -7], [7, 21, 21, 7]].forEach(([a, b, d, e]) => { q.beginPath(); q.moveTo(a, b); q.lineTo(d, e); q.stroke(); });
+    return c.createPattern(p, 'repeat');
+  }
+  function grain(c, W, H, rgb, n) {
+    for (let i = 0; i < n; i++) {
+      c.fillStyle = `rgba(${rgb},${(Math.random() * 0.05).toFixed(3)})`;
+      c.fillRect(Math.random() * W, Math.random() * H, 2, 2);
+    }
+  }
   function rr(c, x, y, w, h, r) {
     c.beginPath();
     c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
     c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
   }
   function fitText(c, s, maxW) {
-    s = String(s || '');
+    s = String(s == null ? '' : s);
     if (c.measureText(s).width <= maxW) return s;
     while (s.length > 1 && c.measureText(s + '…').width > maxW) s = s.slice(0, -1);
     return s + '…';
   }
-  function wrapText(c, s, x, y, maxW, lh, maxLines) {
-    const words = String(s || '').split(/\s+/);
-    let line = '', n = 0;
+  function textLines(c, s, maxW, maxLines) {
+    const words = String(s || '').split(/\s+/).filter(Boolean), out = [];
+    let line = '';
     for (let i = 0; i < words.length; i++) {
       const test = line ? line + ' ' + words[i] : words[i];
       if (c.measureText(test).width > maxW && line) {
-        if (++n >= maxLines) { c.fillText(fitText(c, line + ' ' + words.slice(i).join(' '), maxW), x, y); return; }
-        c.fillText(line, x, y); y += lh; line = words[i];
+        if (out.length + 1 >= maxLines) { out.push(fitText(c, line + ' ' + words.slice(i).join(' '), maxW)); return out; }
+        out.push(line); line = words[i];
       } else line = test;
     }
-    if (line) c.fillText(line, x, y);
+    if (line) out.push(fitText(c, line, maxW));
+    return out;
+  }
+  function wrapText(c, s, x, y, maxW, lh, maxLines) {
+    const ls = textLines(c, s, maxW, maxLines);
+    ls.forEach((l, i) => c.fillText(l, x, y + i * lh));
+    return ls.length;
   }
   function loadImg(src) {
     return new Promise(res => {
@@ -898,100 +1050,639 @@
       const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
     });
   }
-  async function renderShare(y) {
-    const img = $('#cp-share-img');
-    if (!img) return;
+  async function avatarImg() {
+    const m = /^url\("?(.*?)"?\)$/.exec(heroAvatarCss() || '');
+    return loadImg(m ? m[1] : '');
+  }
+  const deltaOf = y => (y.prev && y.prev.msgs ? Math.round(((y.msgs - y.prev.msgs) / y.prev.msgs) * 100) : null);
+  const peakHour = y => { const H = y.hours || []; return H.length ? H.indexOf(Math.max(...H)) : 0; };
+  const shown = s => (S.shareHide ? '•••••' : s);
+
+  // ── the summary card (4:5): a printed keepsake on paper ───────────
+  async function drawSummaryCard(y) {
     const W = 1080, H = 1350, cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
-    try { if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('800 60px "Noto Sans"'), new Promise(r => setTimeout(r, 700))]); } catch (e) { /* offline */ }
-    const F = (w, s) => `${w} ${s}px "Noto Sans", "Segoe UI", system-ui, sans-serif`;
+    await loadFonts();
+    const INK = { ink: PINK, muted: PMUTED, line: 'rgba(25,24,28,.22)', msg: '#4650d6',
+      days: '#c9561f', voice: '#12895a', people: '#b77708', crew: '#c43c5c', server: '#137f8c' };
     const hide = S.shareHide, P = persona(y);
-    let g = c.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, '#1e1b4b'); g.addColorStop(0.5, '#3b2a9e'); g.addColorStop(1, '#831843');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    [[170, 200, 430, 'rgba(88,101,242,.6)'], [960, 1180, 520, 'rgba(235,69,158,.5)'], [930, 260, 320, 'rgba(0,212,255,.28)']].forEach(([x, yy, r, col]) => {
-      const rg = c.createRadialGradient(x, yy, 0, x, yy, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = rg; c.fillRect(0, 0, W, H);
-    });
+    const rule = (x1, y1, x2, y2, dash) => {
+      c.strokeStyle = INK.line; c.lineWidth = 2; c.setLineDash(dash ? [6, 8] : []);
+      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]);
+    };
+    c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
+    grain(c, W, H, '25,24,28', 2600);
+    checker(c, 0, 0, W, 56, 28);
     c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-    c.fillStyle = 'rgba(255,255,255,.85)'; c.font = F(800, 34);
-    c.fillText('🏁  CHECKPOINT ' + y.year + (y.partial ? '  ·  ' + tx('until', { d: fmtShort(y.range[1]) }) : ''), 80, 112);
-    // avatar + name
-    const bg = heroAvatarCss();
-    const m = /^url\("?(.*?)"?\)$/.exec(bg || '');
-    const av = await loadImg(m ? m[1] : '');
-    c.save(); c.beginPath(); c.arc(150, 230, 70, 0, Math.PI * 2); c.closePath();
-    if (av) { c.clip(); c.drawImage(av, 80, 160, 140, 140); }
+    c.fillStyle = INK.ink; c.font = CD(900, 56); c.fillText('CHECKPOINT', 80, 150);
+    c.textAlign = 'right'; c.fillStyle = INK.msg; c.font = CD(900, 150); c.fillText(String(y.year), 1004, 196);
+    if (y.partial) { c.fillStyle = INK.muted; c.font = CM(500, 22); c.fillText(tx('until', { d: fmtShort(y.range[1]) }), 1000, 230); }
+    c.textAlign = 'left';
+    c.fillStyle = INK.muted; c.font = CS(500, 28);
+    c.fillText(fitText(c, hide ? tx('s_intro_h', { name: '' }).replace(/[,\s]+$/, '') : tx('s_intro_h', { name: USER.global_name || USER.username }), 560), 80, 196);
+    rule(80, 252, 1000, 252);
+    const av = hide ? null : await avatarImg();
+    c.save(); c.beginPath(); c.arc(135, 330, 55, 0, Math.PI * 2); c.closePath();
+    if (av) { c.clip(); c.drawImage(av, 80, 275, 110, 110); }
     else {
-      const ag = c.createLinearGradient(80, 160, 220, 300); ag.addColorStop(0, '#5865f2'); ag.addColorStop(1, '#eb459e');
-      c.fillStyle = ag; c.fill(); c.fillStyle = '#fff'; c.font = F(800, 60); c.textAlign = 'center';
-      c.fillText(initials(USER.global_name || USER.username), 150, 252); c.textAlign = 'left';
+      c.fillStyle = '#5865f2'; c.fill(); c.fillStyle = '#fff'; c.font = CD(900, 56); c.textAlign = 'center';
+      c.fillText(hide ? '?' : initials(USER.global_name || USER.username), 135, 350); c.textAlign = 'left';
     }
     c.restore();
-    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 6; c.beginPath(); c.arc(150, 230, 73, 0, Math.PI * 2); c.stroke();
-    c.fillStyle = '#fff'; c.font = F(800, 60);
-    c.fillText(fitText(c, hide ? '•••••' : (USER.global_name || USER.username), 760), 250, 232);
-    c.fillStyle = 'rgba(255,255,255,.7)'; c.font = F(500, 30);
-    c.fillText(fitText(c, hide ? '' : '@' + USER.username, 760), 250, 278);
-    // persona
-    c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, 80, 340, 920, 190, 36); c.fill();
-    c.fillStyle = '#fff'; c.font = F(400, 92); c.fillText(P.e, 112, 470);
-    c.fillStyle = '#fff'; c.font = F(800, 50); c.fillText(fitText(c, P.title, 700), 250, 420);
-    c.fillStyle = 'rgba(255,255,255,.82)'; c.font = F(500, 27); wrapText(c, P.desc, 250, 466, 710, 36, 2);
-    // stats grid
+    c.strokeStyle = INK.ink; c.lineWidth = 3; c.beginPath(); c.arc(135, 330, 58, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = INK.ink; c.font = CD(900, 76);
+    c.fillText(fitText(c, shown(String(USER.global_name || USER.username).toUpperCase()), 770), 218, 340);
+    c.fillStyle = INK.muted; c.font = CM(500, 24);
+    c.fillText(fitText(c, hide ? '' : '@' + USER.username, 770), 220, 378);
+    c.fillStyle = INK.ink; rr(c, 80, 420, 920, 200, 18); c.fill();
+    c.fillStyle = '#7cb8ff'; c.font = CM(500, 22); c.fillText(tx('your_type'), 116, 470);
+    c.fillStyle = PAPER; c.font = CS(700, 54); c.fillText(fitText(c, P.title, 700), 116, 532);
+    c.fillStyle = '#c9c6bd'; c.font = CF(500, 25); wrapText(c, P.desc, 116, 574, 700, 32, 2);
+    c.font = CF(400, 100); c.textAlign = 'right'; c.fillText(P.e, 966, 560); c.textAlign = 'left';
     const topEmoji = (y.emoji || []).map(e => e[0]).find(e => e[0] !== '<') || '—';
     const stats = [
-      [nf(y.msgs), tx('messages')], [nf(y.words), tx('words')],
-      y.voice && y.voice.ms ? [hrs(y.voice.ms), tx('in_voice')] : [nf(y.active_days), tx('active_days')],
-      [nf(y.streak ? y.streak.len : 0), tx('streak')], [topEmoji, tx('top_emoji')],
-      [y.busiest ? nf(y.busiest[1]) : '—', tx('best_day')],
+      [nf(y.msgs), tx('messages'), INK.msg], [nf(y.words), tx('words'), INK.ink],
+      y.voice && y.voice.ms ? [hrs(y.voice.ms), tx('in_voice'), INK.voice] : [nf(y.active_days), tx('active_days'), INK.days],
+      [nf(y.streak ? y.streak.len : 0), tx('streak'), INK.days], [topEmoji, tx('top_emoji'), INK.ink],
+      [y.busiest ? nf(y.busiest[1]) : '—', tx('best_day'), INK.people],
     ];
+    const cw = 920 / 3;
+    rule(80, 660, 1000, 660); rule(80, 840, 1000, 840); rule(80, 1020, 1000, 1020);
+    [1, 2].forEach(k => rule(80 + cw * k, 680, 80 + cw * k, 1000));
     stats.forEach((s, i) => {
-      const x = 80 + (i % 3) * 310, yy = 570 + Math.floor(i / 3) * 190;
-      c.fillStyle = 'rgba(255,255,255,.1)'; rr(c, x, yy, 300, 170, 30); c.fill();
-      c.fillStyle = '#fff'; c.font = F(800, 58); c.fillText(fitText(c, s[0], 250), x + 28, yy + 90);
-      c.fillStyle = 'rgba(255,255,255,.75)'; c.font = F(600, 25); c.fillText(fitText(c, s[1], 250), x + 28, yy + 134);
+      const x = 80 + (i % 3) * cw + (i % 3 ? 28 : 0), yy = 660 + Math.floor(i / 3) * 180;
+      c.fillStyle = s[2]; c.font = s[0] === topEmoji ? CF(400, 72) : CD(900, 96); c.fillText(fitText(c, s[0], cw - 48), x, yy + 104);
+      c.fillStyle = INK.muted; c.font = CF(600, 25); c.fillText(fitText(c, s[1], cw - 48), x, yy + 146);
     });
-    // people + server
     const ppl = y.people || [];
-    c.fillStyle = 'rgba(255,255,255,.12)'; rr(c, 80, 960, 920, 250, 36); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.65)'; c.font = F(800, 22);
-    c.fillText(tx('sidekick'), 120, 1010); c.fillText(tx('squad'), 120, 1110);
-    c.fillStyle = '#fff'; c.font = F(800, 44);
-    c.fillText(fitText(c, ppl[0] ? (hide ? '•••••' : nameOf(ppl[0])) : '—', 820), 120, 1062);
-    c.font = F(700, 32);
-    const sq = ppl.slice(1, 4).map(p => (hide ? '•••' : nameOf(p))).join('  ·  ') || '—';
-    c.fillText(fitText(c, sq, 840), 120, 1158);
+    c.font = CM(500, 22);
+    c.fillStyle = INK.people; c.fillText(tx('sidekick'), 80, 1070);
+    c.fillStyle = INK.crew; c.fillText(tx('squad'), 80, 1166);
+    c.fillStyle = INK.ink; c.font = CD(900, 56);
+    c.fillText(fitText(c, ppl[0] ? shown(String(nameOf(ppl[0])).toUpperCase()) : '—', 520), 80, 1124);
+    c.font = CF(700, 30);
+    c.fillText(fitText(c, ppl.slice(1, 4).map(p => (hide ? '•••' : nameOf(p))).join(', ') || '—', 900), 80, 1206);
     const srv = (y.top_servers || [])[0];
     if (srv) {
-      c.fillStyle = 'rgba(255,255,255,.65)'; c.font = F(800, 22); c.textAlign = 'right';
-      c.fillText(tx('top_server'), 960, 1010);
-      c.fillStyle = '#fff'; c.font = F(700, 30); c.fillText(fitText(c, hide ? '•••••' : srv.name, 380), 960, 1062);
+      c.textAlign = 'right';
+      c.fillStyle = INK.server; c.font = CM(500, 22); c.fillText(tx('top_server'), 1000, 1070);
+      c.fillStyle = INK.ink; c.font = CD(800, 44); c.fillText(fitText(c, shown(srv.name), 380), 1000, 1122);
       c.textAlign = 'left';
     }
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.font = F(600, 24);
-    c.fillText('Discord Archive Viewer  ·  ' + fmtDay(y.range[0], { day: 'numeric', month: 'short' }) + ' – ' + fmtDay(y.range[1]), 80, 1290);
+    rule(80, 1244, 1000, 1244, true);
+    checker(c, 80, 1270, 32, 32, 16);
+    c.fillStyle = INK.muted; c.font = CM(500, 22);
+    c.fillText('Discord Archive Viewer', 128, 1294);
+    c.textAlign = 'right';
+    c.fillText(rangeText(y), 1000, 1294);
+    c.textAlign = 'left';
+    return cv;
+  }
+  async function renderShare(y) {
+    const img = $('#cp-share-img');
+    if (!img) return;
     try {
-      cv.toBlob(b => {
-        if (!b || !img.isConnected) return;
-        if (S.shareUrl) URL.revokeObjectURL(S.shareUrl);
-        S.shareUrl = URL.createObjectURL(b); S.shareBlob = b; img.src = S.shareUrl;
-      }, 'image/png');
+      const b = await toBlob(await drawSummaryCard(y));
+      if (!img.isConnected) return;
+      if (S.shareUrl) URL.revokeObjectURL(S.shareUrl);
+      S.shareUrl = URL.createObjectURL(b); S.shareBlob = b; img.src = S.shareUrl;
     } catch (e) { console.warn('[Checkpoint] share card export failed', e); }
   }
-  function saveShare() {
-    if (!S.shareUrl) return;
+
+  // ── story cards (9:16): one per slide, same inks and type as the story ──
+  // They carry numbers and names only — never the text of a message.
+  const SINK = { intro: '#8f98ff', msgs: '#a3aaff', rhythm: '#ff9b5c', clock: '#7cb8ff', voice: '#3ecf8e',
+    people: '#f5b83d', servers: '#38c6d9', emoji: '#ffd84d', games: '#a6e05a', fun: '#e8a3ff' };
+  const SOFT = 'rgba(240,237,228,.72)', LINE = 'rgba(240,237,228,.16)';
+  function storyBase(key, y, page, total) {
+    const W = 1080, H = 1920, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const c = cv.getContext('2d'), ink = SINK[key] || SINK.msgs;
+    c.fillStyle = mixHex(ink, '#0e0e11', 0.15); c.fillRect(0, 0, W, H);
+    const hx = page % 2 ? 900 : 180, hy = page % 3 === 1 ? 1480 : 420;          // halftone spot
+    c.fillStyle = ink;
+    for (let x = hx - 440; x < hx + 440; x += 18) {
+      for (let yy = hy - 440; yy < hy + 440; yy += 18) {
+        const d = Math.hypot(x - hx, yy - hy) / 440;
+        if (d >= 1) continue;
+        c.globalAlpha = 0.42 * (1 - d); c.beginPath(); c.arc(x, yy, 3.2, 0, Math.PI * 2); c.fill();
+      }
+    }
+    c.globalAlpha = 1;
+    grain(c, W, H, '255,255,255', 3200);
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    const seg = (920 - (total - 1) * 8) / total;                                // the story's progress bar
+    for (let i = 0; i < total; i++) { c.fillStyle = i <= page ? PAPER : 'rgba(240,237,228,.22)'; c.fillRect(80 + i * (seg + 8), 60, seg, 6); }
+    checker(c, 80, 104, 40, 40, 20);
+    c.fillStyle = PAPER; c.font = CD(900, 54); c.fillText('CHECKPOINT', 138, 142);
+    c.textAlign = 'right'; c.fillStyle = ink; c.fillText(String(y.year), 1000, 142); c.textAlign = 'left';
+    c.fillStyle = 'rgba(240,237,228,.55)'; c.font = CM(500, 28);
+    c.fillText('Discord Archive Viewer', 80, 1850);
+    if (!S.shareHide && USER.username) { c.textAlign = 'right'; c.fillText('@' + USER.username, 1000, 1850); c.textAlign = 'left'; }
+    return { cv, c, ink, y: 250 };
+  }
+  // layout pieces; each draws at the cursor k.y and moves it down
+  const SL = {
+    lead(k, s) { const c = k.c; c.fillStyle = mixHex(k.ink, PAPER, 0.5); c.font = CS(500, 56); const n = wrapText(c, s, 80, k.y + 56, 920, 66, 2); k.y += 56 + (n - 1) * 66 + 36; },
+    h1(k, s) { const c = k.c; c.fillStyle = PAPER; c.font = CS(700, 80); const n = wrapText(c, s, 80, k.y + 78, 920, 88, 3); k.y += 78 + (n - 1) * 88 + 44; },
+    big(k, s, max, color) {
+      const c = k.c; let sz = max || 340;
+      c.font = CD(900, sz);
+      while (c.measureText(s).width > 930 && sz > 100) { sz -= 10; c.font = CD(900, sz); }
+      c.fillStyle = color || PAPER; c.fillText(s, 72, k.y + sz * 0.8); k.y += sz * 0.84 + 4;
+    },
+    unit(k, s) { const c = k.c; c.fillStyle = k.ink; c.font = CD(800, 74); c.fillText(fitText(c, String(s).toUpperCase(), 920), 80, k.y + 64); k.y += 100; },
+    sub(k, s) { const c = k.c; c.fillStyle = SOFT; c.font = CS(500, 44); c.fillText(fitText(c, s, 920), 80, k.y + 44); k.y += 74; },
+    pill(k, s, bg) {
+      const c = k.c; c.font = CM(600, 30); const w = c.measureText(s).width + 48;
+      c.fillStyle = bg; rr(c, 80, k.y, w, 58, 29); c.fill();
+      c.fillStyle = PINK; c.fillText(s, 104, k.y + 40); k.y += 90;
+    },
+    rows(k, list) {
+      const c = k.c;
+      list.filter(Boolean).forEach(([lab, val, small]) => {
+        c.fillStyle = LINE; c.fillRect(80, k.y, 920, 2);
+        c.fillStyle = SOFT; c.font = CF(500, 38); c.fillText(fitText(c, lab, val ? 560 : 920), 80, k.y + 68);
+        if (val) { c.textAlign = 'right'; c.fillStyle = PAPER; c.font = CD(800, 66); c.fillText(fitText(c, val, 400), 1000, k.y + 74); }
+        if (small) { c.textAlign = 'right'; c.fillStyle = 'rgba(240,237,228,.55)'; c.font = CM(400, 24); c.fillText(fitText(c, small, 520), 1000, k.y + 110); }
+        c.textAlign = 'left'; k.y += small ? 130 : 106;
+      });
+      c.fillStyle = LINE; c.fillRect(80, k.y, 920, 2); k.y += 30;
+    },
+    bars(k, vals, labels, top, bottom) {
+      const c = k.c, n = vals.length, gap = n > 14 ? 8 : 12, w = (920 - gap * (n - 1)) / n;
+      const mx = Math.max(1, ...vals), peak = vals.indexOf(mx), base = bottom - 44, hmax = base - top - 50;
+      const pat = hatch(c, mixHex(k.ink, '#0e0e11', 0.6));
+      vals.forEach((v, i) => {
+        const h = Math.max(4, (v / mx) * hmax), x = 80 + i * (w + gap);
+        if (i === peak && v) {
+          c.fillStyle = k.ink; c.fillRect(x, base - h, w, h);
+          c.font = CD(800, 40); c.textAlign = 'center'; c.fillText(nf(v), x + w / 2, base - h - 14); c.textAlign = 'left';
+        } else {
+          c.fillStyle = pat; c.fillRect(x, base - h, w, h);
+          c.strokeStyle = mixHex(k.ink, '#0e0e11', 0.5); c.lineWidth = 2; c.strokeRect(x + 1, base - h + 1, w - 2, h - 2);
+        }
+        if (labels[i]) { c.fillStyle = SOFT; c.font = CM(500, 24); c.textAlign = 'center'; c.fillText(labels[i], x + w / 2, bottom - 6); c.textAlign = 'left'; }
+      });
+      k.y = bottom + 30;
+    },
+    split(k, pct, left, right) {
+      const c = k.c;
+      c.font = CF(600, 36); c.fillStyle = SOFT; c.fillText(left, 80, k.y + 40);
+      c.textAlign = 'right'; c.fillText(right, 1000, k.y + 40); c.textAlign = 'left';
+      const w = Math.round(9.2 * pct);
+      c.fillStyle = k.ink; rr(c, 80, k.y + 62, Math.max(8, w - 4), 30, 6); c.fill();
+      c.fillStyle = hatch(c, mixHex(k.ink, '#0e0e11', 0.6)); rr(c, 80 + w + 4, k.y + 62, Math.max(8, 920 - w - 4), 30, 6); c.fill();
+      k.y += 124;
+    },
+  };
+
+  function storyDefs(y) {
+    const D = [], v = y.voice, ppl = y.people || [], squad = ppl.slice(1, 4), crew = (y.groups || [])[0];
+    const srvs = y.top_servers || [], em = y.emoji || [], wds = y.words_top || [], gm = y.games || [];
+    const name = USER.global_name || USER.username || '', P = persona(y);
+    D.push({ key: 'cover', ink: 'intro', draw: async k => {
+      const c = k.c, av = S.shareHide ? null : await avatarImg();
+      c.save(); c.beginPath(); c.arc(130, 316, 50, 0, Math.PI * 2); c.closePath();
+      if (av) { c.clip(); c.drawImage(av, 80, 266, 100, 100); }
+      else { c.fillStyle = '#5865f2'; c.fill(); c.fillStyle = '#fff'; c.font = CD(900, 52); c.textAlign = 'center'; c.fillText(S.shareHide ? '?' : initials(name), 130, 334); c.textAlign = 'left'; }
+      c.restore();
+      c.strokeStyle = k.ink; c.lineWidth = 4; c.beginPath(); c.arc(130, 316, 56, 0, Math.PI * 2); c.stroke();
+      if (!S.shareHide) { c.fillStyle = SOFT; c.font = CM(500, 32); c.fillText('@' + (USER.username || ''), 208, 328); }
+      c.save(); c.translate(540, 1000); c.rotate(-0.087);
+      c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 30; c.shadowOffsetY = 12;
+      checker(c, -760, -40, 1520, 80, 40); c.restore();
+      const yr = String(y.year); let sz = 480;
+      c.font = CD(900, sz);
+      while (c.measureText(yr).width > 940 && sz > 200) { sz -= 10; c.font = CD(900, sz); }
+      let x = 70;
+      Array.from(yr).forEach((ch, i, arr) => { c.fillStyle = i === arr.length - 1 ? k.ink : PAPER; c.fillText(ch, x, 1470); x += c.measureText(ch).width; });
+      const h = S.shareHide ? tx('s_intro_h', { name: '' }).replace(/[,\s]+$/, '') : tx('s_intro_h', { name });
+      c.fillStyle = PAPER; c.font = CS(700, 84);
+      const n = wrapText(c, h, 80, 1600, 920, 92, 2);
+      c.fillStyle = SOFT; c.font = CM(500, 32); c.fillText(rangeText(y), 80, 1600 + n * 92 + 6);
+    } });
+    D.push({ key: 'messages', ink: 'msgs', draw: k => {
+      const d = deltaOf(y);
+      SL.lead(k, tx('s_msgs_k', { y: y.year })); SL.big(k, nf(y.msgs)); SL.unit(k, tx('messages'));
+      if (d !== null) SL.pill(k, `${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}%  ${tx('vs_prev', { y: y.prev.year })}`, d >= 0 ? k.ink : '#f0565a');
+      SL.rows(k, [[cap(tx('words')), nf(y.words)], [cap(tx('per_day')), nf(y.active_days ? y.msgs / y.active_days : 0)], [cap(tx('attachments')), nf(y.attachments)]]);
+      SL.bars(k, y.monthly || new Array(12).fill(0), MON().map(m => Array.from(m)[0]), Math.max(k.y, 1360), 1770);
+    } });
+    if (y.active_days) D.push({ key: 'rhythm', ink: 'rhythm', draw: k => {
+      const c = k.c;
+      SL.lead(k, tx('s_rhythm_k')); SL.big(k, nf(y.active_days)); SL.unit(k, tx('s_rhythm_h', { t: nf(rangeDays(y)) }));
+      const top = k.y + 30, H = 430, days = yearDays(y.year), N = days.length;
+      const counts = days.map(d => (HM[keyOf(d)] || [0])[0]), mx = Math.max(1, ...counts);
+      const end = y.range && y.range[1] ? String(y.range[1]).slice(0, 10) : '9999';
+      const busy = y.busiest ? days.findIndex(d => keyOf(d) === String(y.busiest[0]).slice(0, 10)) : -1;
+      c.save(); c.translate(540, top + H / 2); c.rotate(-0.02); c.translate(-540, -(top + H / 2));
+      c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 40; c.shadowOffsetY = 16;
+      c.fillStyle = PAPER; rr(c, 80, top, 920, H, 12); c.fill();
+      c.shadowColor = 'transparent';
+      const bx = 120, bw = 840, bTop = top + 70, bBot = top + 300;
+      days.forEach((d, i) => {
+        if (keyOf(d) > end) return;
+        const n = counts[i], h = n ? 20 + (bBot - bTop - 20) * Math.sqrt(n / mx) : 5;
+        c.fillStyle = !n ? 'rgba(25,24,28,.2)' : i === busy ? mixHex(k.ink, '#000000', 0.7) : PINK;
+        c.fillRect(bx + (i / N) * bw, bBot - h, Math.max(1.2, (bw / N) * 0.72), h);
+      });
+      if (busy >= 0) {
+        const mx2 = bx + ((busy + 0.5) / N) * bw, right = busy > N * 0.55;
+        c.fillStyle = PINK; c.fillRect(mx2, top + 44, 2, 22);
+        c.font = CM(600, 24); c.textAlign = right ? 'right' : 'left';
+        c.fillText(tx('an_busy', { n: nf(y.busiest[1]), d: fmtShort(y.busiest[0]) }), mx2 + (right ? 8 : -6), top + 38); c.textAlign = 'left';
+      }
+      c.fillStyle = 'rgba(25,24,28,.22)'; c.fillRect(bx, bBot + 8, bw, 2);
+      c.fillStyle = PMUTED; c.font = CM(500, 22);
+      MON().forEach((m, i) => { if (i % 2 === 0) c.fillText(m, bx + (Math.round((new Date(Number(y.year), i, 1) - days[0]) / 864e5) / N) * bw, bBot + 40); });
+      const st = y.streak;
+      if (st && st.len > 1) {
+        const a = days.findIndex(d => keyOf(d) === String(st.start).slice(0, 10));
+        if (a >= 0) {
+          const sx = bx + (a / N) * bw, sw = Math.max(6, (st.len / N) * bw);
+          c.strokeStyle = PINK; c.lineWidth = 3; c.beginPath(); c.moveTo(sx, bBot + 56); c.lineTo(sx, bBot + 70); c.lineTo(sx + sw, bBot + 70); c.lineTo(sx + sw, bBot + 56); c.stroke();
+          c.fillStyle = PINK; c.font = CM(600, 24); c.fillText(tx('an_streak', { n: nf(st.len), a: fmtShort(st.start), b: fmtShort(st.end) }), Math.min(sx, 560), bBot + 104);
+        }
+      }
+      c.setLineDash([8, 8]); c.strokeStyle = 'rgba(25,24,28,.25)'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(110, top + H - 46); c.lineTo(970, top + H - 46); c.stroke(); c.setLineDash([]);
+      c.fillStyle = PMUTED; c.font = CM(600, 24); c.fillText('CHECKPOINT ' + y.year, 120, top + H - 14);
+      c.textAlign = 'right'; c.fillText(`${nf(y.active_days)} / ${nf(rangeDays(y))}`, 960, top + H - 14); c.textAlign = 'left';
+      c.restore();
+      k.y = top + H + 60;
+      SL.rows(k, [y.busiest ? [cap(tx('best_day')), nf(y.busiest[1]), fmtDay(y.busiest[0])] : null,
+        y.streak && y.streak.len ? [cap(tx('streak')), nf(y.streak.len), fmtShort(y.streak.start) + ' – ' + fmtShort(y.streak.end)] : null]);
+    } });
+    if (y.msgs) D.push({ key: 'hours', ink: 'clock', draw: k => {
+      const c = k.c, H = y.hours || new Array(24).fill(0);
+      SL.lead(k, tx('s_clock_k')); SL.big(k, pad(peakHour(y)) + ':00', 300, k.ink); SL.unit(k, tx('peak_hour'));
+      SL.bars(k, H, H.map((_, i) => (i % 6 === 0 ? pad(i) : '')), k.y, k.y + 300);
+      const top = Math.max(k.y + 10, 1250), h = 500;
+      c.fillStyle = PAPER; rr(c, 80, top, 920, h, 24); c.fill();
+      c.fillStyle = PINK; c.beginPath(); c.arc(230, top + 160, 110, 0, Math.PI * 2); c.fill();
+      c.font = CF(400, 120); c.textAlign = 'center'; c.fillText(P.e, 230, top + 205); c.textAlign = 'left';
+      c.fillStyle = mixHex(k.ink, '#000000', 0.6); c.font = CM(600, 28); c.fillText(tx('your_type'), 380, top + 100);
+      c.fillStyle = PINK; c.font = CS(700, 72); const n = wrapText(c, P.title, 380, top + 176, 580, 76, 2);
+      c.fillStyle = PMUTED; c.font = CF(500, 34); wrapText(c, P.desc, 120, top + 330 + Math.max(0, n - 2) * 40, 840, 44, 2);
+      let tx0 = 120; c.font = CF(700, 28);
+      P.traits.forEach(tr => {
+        const w = c.measureText(tr).width + 36;
+        if (tx0 + w > 960) return;
+        c.fillStyle = PINK; rr(c, tx0, top + h - 86, w, 50, 25); c.fill();
+        c.fillStyle = PAPER; c.fillText(tr, tx0 + 18, top + h - 51); tx0 += w + 12;
+      });
+    } });
+    if (v && v.ms > 0) D.push({ key: 'voice', ink: 'voice', draw: k => {
+      const talk = (v.speaking_ms || 0) + (v.listening_ms || 0), sp = talk ? Math.round((v.speaking_ms / talk) * 100) : 0;
+      const dmp = v.ms ? Math.round((v.dm_ms / v.ms) * 100) : 0, lg = v.longest || {};
+      SL.lead(k, tx('s_voice_k')); SL.big(k, hrs(v.ms)); SL.unit(k, tx('hours'));
+      if (v.ms >= 86400000) SL.sub(k, tx('voice_days', { n: nf1(v.ms / 86400000) }));
+      k.y += 20;
+      if (talk) SL.split(k, sp, `${tx('talked')} ${sp}%`, `${tx('listened')} ${100 - sp}%`);
+      if (v.dm_ms && v.server_ms) SL.split(k, dmp, `${tx('dm_calls')} ${hrs(v.dm_ms)}h`, `${hrs(v.server_ms)}h ${tx('server_voice')}`);
+      k.y += 20;
+      SL.rows(k, [[cap(tx('sessions')), nf(v.sessions)],
+        lg.ms ? [cap(tx('longest_call')), dur(lg.ms), [lg.where && !S.shareHide ? lg.where : '', lg.ts ? fmtShort(lg.ts) : ''].filter(Boolean).join(', ')] : null,
+        v.stream_ms ? [cap(tx('golive')), hrs(v.stream_ms) + 'h'] : null]);
+    } });
+    if (ppl[0]) D.push({ key: 'people', ink: 'people', draw: k => {
+      const p = ppl[0];
+      SL.lead(k, tx('s_side_k')); SL.big(k, shown(String(nameOf(p)).toUpperCase()), 250, k.ink);
+      SL.rows(k, [[cap(tx('messages')), nf(p.msgs)], p.call_ms ? [cap(tx('h_calls')), hrs(p.call_ms)] : null,
+        p.since ? [cap(tx('first_dm')), fmtDay(p.since, { month: 'short', year: 'numeric' })] : null]);
+      if (squad.length || crew) {
+        k.y += 30; SL.lead(k, tx('s_squad_k'));
+        SL.rows(k, squad.map((q, i) => [`${pad(i + 2)}   ${shown(nameOf(q))}`, nf(q.msgs)])
+          .concat(crew ? [[`👥   ${shown(crew.name)}`, nf(crew.msgs)]] : []));
+      }
+    } });
+    if (srvs.length) D.push({ key: 'servers', ink: 'servers', draw: k => {
+      const c = k.c, score = s => s.msgs + s.voice_ms / 60000, mx = Math.max(1, ...srvs.map(score));
+      SL.lead(k, tx('s_srv_k')); SL.h1(k, tx('s_srv_h', { name: shown(srvs[0].name) }));
+      k.y += 10;
+      srvs.forEach((s, i) => {
+        c.fillStyle = PAPER; c.font = CF(700, 42); c.fillText(fitText(c, shown(s.name), 600), 80, k.y + 44);
+        c.textAlign = 'right'; c.fillStyle = SOFT; c.font = CM(500, 28);
+        c.fillText(tx('n_msgs_short', { n: nf(s.msgs) }) + (s.voice_ms ? ', ' + hrs(s.voice_ms) + 'h' : ''), 1000, k.y + 42); c.textAlign = 'left';
+        const w = Math.max(16, (score(s) / mx) * 920);
+        c.fillStyle = i ? hatch(c, mixHex(k.ink, '#0e0e11', 0.65)) : k.ink; rr(c, 80, k.y + 66, w, 30, 6); c.fill();
+        k.y += 136;
+      });
+      if (y.hangout) {
+        k.y += 20;
+        SL.rows(k, [[`🔊 ${shown(y.hangout.name || tx('voice_channel'))}`, hrs(y.hangout.ms) + 'h', tx('hangout')]]);
+      }
+    } });
+    if (em.length || wds.length) D.push({ key: 'emoji', ink: 'emoji', draw: k => {
+      const c = k.c;
+      SL.lead(k, tx('s_emo_k')); SL.h1(k, em.length ? tx('s_emo_h') : tx('s_words_h'));
+      em.slice(0, 3).forEach((e, i) => {
+        const x = 80 + i * 310, cm = /^<a?:(\w+):\d+>$/.exec(e[0]);
+        c.fillStyle = k.ink; c.font = CD(900, 96); c.fillText(String(i + 1), x, k.y + 90);
+        c.font = cm ? CF(700, 44) : CF(400, 150); c.fillStyle = PAPER;
+        c.fillText(cm ? fitText(c, ':' + cm[1] + ':', 280) : e[0], x, k.y + 260);
+        c.fillStyle = SOFT; c.font = CM(500, 30); c.fillText(nf(e[1]) + '×', x, k.y + 320);
+      });
+      if (em.length) k.y += 400;
+      if (wds.length) {
+        c.fillStyle = SOFT; c.font = CS(500, 44); c.fillText(tx('top_words'), 80, k.y + 40); k.y += 80;
+        const lines = [[]];
+        let x = 80;
+        wds.slice(0, 16).forEach((w, i) => {
+          const sz = Math.round(100 - i * 3.5);
+          c.font = CD(800, sz);
+          const wd = c.measureText(w[0]).width;
+          if (x + wd > 1000 && lines[lines.length - 1].length) { lines.push([]); x = 80; }
+          lines[lines.length - 1].push({ w: w[0], sz, x, i });
+          x += wd + 28;
+        });
+        let top = k.y;
+        lines.forEach(ln => {
+          const hi = Math.max(...ln.map(o => o.sz));
+          if (top + hi > 1780) return;
+          ln.forEach(o => { c.font = CD(800, o.sz); c.fillStyle = o.i < 3 ? k.ink : PAPER; c.fillText(o.w, o.x, top + hi * 0.82); });
+          top += hi * 0.98;
+        });
+      }
+    } });
+    if (gm.length) D.push({ key: 'games', ink: 'games', draw: k => {
+      const c = k.c, top = k.y, gname = String(gameName(gm[0])).toUpperCase();
+      SL.lead(k, tx('s_games_k')); SL.h1(k, tx('s_games_h', { name: gameName(gm[0]) }));
+      c.font = CD(900, 104);
+      const ct = k.y + 20, h = 420 + textLines(c, gname, 640, 2).length * 96;
+      c.save(); c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 40; c.shadowOffsetY = 16;
+      c.fillStyle = PAPER; rr(c, 80, ct, 920, h, 28); c.fill(); c.restore();
+      c.save(); rr(c, 80, ct, 920, h, 28); c.clip();
+      c.fillStyle = k.ink; c.fillRect(80, ct, 920, 96); checker(c, 80, ct + 96, 920, 24, 24);
+      c.restore();
+      c.fillStyle = PINK; c.font = CM(700, 28); c.fillText(tx('goty').toUpperCase() + '  ' + y.year, 116, ct + 60);
+      c.font = CF(400, 150); c.fillText('🎮', 110, ct + 330);
+      c.font = CD(900, 104); const n = wrapText(c, gname, 330, ct + 250, 640, 96, 2);
+      c.fillStyle = mixHex(k.ink, '#000000', 0.55); c.font = CD(900, 120); c.fillText(nf1(gm[0].hours) + 'h', 330, ct + 250 + n * 96 + 90);
+      c.fillStyle = PMUTED; c.font = CM(500, 26); c.fillText(tx('total_lbl'), 330, ct + 250 + n * 96 + 136);
+      k.y = Math.max(top, ct + h + 50);
+      if (gm.length > 1) { SL.lead(k, tx('also_played')); SL.rows(k, gm.slice(1, 5).map(g => ['🎮  ' + gameName(g), ''])); }
+    } });
+    const ev = y.events || {}, facts = [];
+    const f = (e, n, l) => { if (n) facts.push([e, n, l]); };
+    f('😂', y.laughs, tx('f_laughs')); f('❓', y.questions, tx('f_questions')); f('📢', y.caps, tx('f_caps'));
+    if (y.links) facts.push(['🔗', y.links, y.domains && y.domains[0] ? tx('f_links', { d: y.domains[0][0] }) : tx('f_links0')]);
+    f('👍', ev.add_reaction, tx('f_react')); f('📱', ev.app_opened, tx('f_opens'));
+    f('✏️', ev.message_edited, tx('f_edits')); f('⚡', (ev.slash_command_used || 0) + (ev.application_command_used || 0), tx('f_slash'));
+    if (facts.length >= 2) D.push({ key: 'fun', ink: 'fun', draw: k => {
+      const c = k.c, mn = (y.mentions || [])[0];
+      SL.lead(k, tx('s_fun_k')); SL.h1(k, tx('s_fun_h'));
+      const rows = facts.slice(0, 8).map(([e, n, l]) => [e + '  ' + l, nf(n)]);
+      if (mn && mn[1] && !S.shareHide) rows.push(['@  ' + tx('f_mention', { name: mn[1] }), nf(mn[2]) + '×']);
+      const top = k.y + 10, h = 110 + rows.length * 84 + 40;
+      c.save(); c.translate(540, top + h / 2); c.rotate(0.012); c.translate(-540, -(top + h / 2));
+      c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 36; c.shadowOffsetY = 14;
+      c.fillStyle = PAPER; c.beginPath(); c.moveTo(80, top); c.lineTo(1000, top); c.lineTo(1000, top + h);
+      for (let x = 1000; x > 80; x -= 24) { c.lineTo(x - 12, top + h - 14); c.lineTo(Math.max(80, x - 24), top + h); }
+      c.closePath(); c.fill(); c.shadowColor = 'transparent';
+      c.fillStyle = PMUTED; c.font = CM(700, 26); c.fillText('CHECKPOINT', 120, top + 64);
+      c.textAlign = 'right'; c.fillText(String(y.year), 960, top + 64); c.textAlign = 'left';
+      c.setLineDash([8, 8]); c.strokeStyle = 'rgba(25,24,28,.3)'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(120, top + 92); c.lineTo(960, top + 92); c.stroke();
+      rows.forEach(([l, val], i) => {
+        const yy = top + 150 + i * 84;
+        c.fillStyle = PINK; c.font = CF(500, 36); const lab = fitText(c, l, 600); c.fillText(lab, 120, yy);
+        c.font = CM(700, 38); const vw = c.measureText(val).width;
+        c.textAlign = 'right'; c.fillText(val, 960, yy); c.textAlign = 'left';
+        c.font = CF(500, 36); const lw = c.measureText(lab).width;
+        c.setLineDash([3, 9]); c.beginPath(); c.moveTo(120 + lw + 14, yy - 8); c.lineTo(960 - vw - 14, yy - 8); c.stroke();
+      });
+      c.setLineDash([]); c.restore();
+    } });
+    return D;
+  }
+
+  // ── the share pack: story cards + summary card + poster, built once per year/names/language ──
+  // A message-channel hop gives the page a frame without timer throttling.
+  const yieldTask = () => new Promise(r => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
+  const PACK = { key: '', files: [], poster: null, token: 0 };
+  const packKey = () => [S.year, S.shareHide ? 1 : 0, lang()].join('|');
+  function dropPack() {
+    PACK.files.concat(PACK.poster ? [PACK.poster] : []).forEach(f => f.url && URL.revokeObjectURL(f.url));
+    PACK.files = []; PACK.poster = null; PACK.key = '';
+  }
+  async function buildPoster(y, files) {
+    const cards = files.filter(f => f.kind === 'story'), summary = files.find(f => f.kind === 'summary');
+    const cols = 4, W = 1440, M = 48, G = 24, cw = (W - 2 * M - (cols - 1) * G) / cols, ch = cw * 16 / 9;
+    const slots = cards.length + (summary && cards.length % cols ? 1 : 0), rows = Math.ceil(slots / cols), top = 230;
+    const H = Math.round(top + rows * ch + (rows - 1) * G + 120);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#0e0e11'; c.fillRect(0, 0, W, H);
+    checker(c, 0, 0, W, 48, 24);
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = PAPER; c.font = CD(900, 92); c.fillText('CHECKPOINT', M, 176);
+    const tw = c.measureText('CHECKPOINT ').width;
+    c.fillStyle = '#8f98ff'; c.fillText(String(y.year), M + tw, 176);
+    if (!S.shareHide) { c.textAlign = 'right'; c.fillStyle = SOFT; c.font = CS(600, 46); c.fillText(fitText(c, USER.global_name || USER.username || '', 560), W - M, 170); c.textAlign = 'left'; }
+    const draw = async (f, i) => {
+      const x = M + (i % cols) * (cw + G), yy = top + Math.floor(i / cols) * (ch + G);
+      const bmp = await createImageBitmap(f.blob);
+      c.save(); rr(c, x, yy, cw, ch, 16); c.clip();
+      if (f.kind === 'summary') {                        // 4:5 card centred in a 9:16 slot
+        c.fillStyle = '#1b1a20'; c.fillRect(x, yy, cw, ch);
+        const sh = cw * 1350 / 1080; c.drawImage(bmp, x, yy + (ch - sh) / 2, cw, sh);
+      } else c.drawImage(bmp, x, yy, cw, ch);
+      c.restore();
+      if (bmp.close) bmp.close();
+    };
+    for (let i = 0; i < cards.length; i++) await draw(cards[i], i);
+    if (summary && cards.length % cols) await draw(summary, cards.length);
+    c.fillStyle = 'rgba(240,237,228,.55)'; c.font = CM(500, 26);
+    c.fillText('Discord Archive Viewer', M, H - 48);
+    c.textAlign = 'right'; c.fillText(rangeText(y), W - M, H - 48); c.textAlign = 'left';
+    return { name: `checkpoint-${y.year}-poster.png`, kind: 'poster', blob: await toBlob(cv) };
+  }
+  async function buildPack(onStep) {
+    const key = packKey();
+    if (PACK.key === key && PACK.files.length) return PACK;
+    dropPack();
+    const token = ++PACK.token, y = DATA.data[S.year];
+    const stale = () => token !== PACK.token;
+    await loadFonts();
+    const defs = storyDefs(y), total = defs.length + 2, files = [];
+    for (let i = 0; i < defs.length; i++) {
+      const k = storyBase(defs[i].ink, y, i, defs.length);
+      await defs[i].draw(k);
+      files.push({ name: `checkpoint-${y.year}-${pad(i + 1)}-${defs[i].key}.png`, kind: 'story', blob: await toBlob(k.cv) });
+      if (stale()) return null;
+      onStep(i + 1, total);
+      await yieldTask();                                 // let the sheet repaint between cards
+    }
+    files.push({ name: `checkpoint-${y.year}-${pad(defs.length + 1)}-summary.png`, kind: 'summary', blob: await toBlob(await drawSummaryCard(y)) });
+    onStep(total - 1, total);
+    const poster = await buildPoster(y, files);
+    if (stale()) return null;
+    onStep(total, total);
+    files.forEach(f => { f.url = URL.createObjectURL(f.blob); });
+    poster.url = URL.createObjectURL(poster.blob);
+    Object.assign(PACK, { key, files, poster });
+    return PACK;
+  }
+
+  // ── a text recap in Discord markdown ──────────────────────────────
+  function shareText(y) {
+    const hide = S.shareHide, P = persona(y), v = y.voice || {}, ppl = y.people || [], d = deltaOf(y);
+    const name = hide ? '' : (USER.global_name || USER.username || '');
+    const out = [`🏁 **Checkpoint ${y.year}**${name ? ' · ' + name : ''}`];
+    out.push(`💬 **${nf(y.msgs)}** ${tx('messages')}${d !== null ? ` (${d >= 0 ? '▲' : '▼'}${Math.abs(d)}%)` : ''}, **${nf(y.words)}** ${tx('words')}`);
+    if (y.active_days) out.push(`📅 **${nf(y.active_days)}**/${nf(rangeDays(y))} ${tx('active_days')}` + (y.streak && y.streak.len > 1 ? `, ${tx('streak')} **${nf(y.streak.len)}**` : ''));
+    if (y.msgs) out.push(`🕙 ${cap(tx('peak_hour'))} **${pad(peakHour(y))}:00**, ${P.e} **${P.title}**`);
+    if (v.ms) out.push(`🎙️ **${hrs(v.ms)}** ${tx('in_voice')}`);
+    if (ppl[0]) out.push(`🤝 ${tx('sidekick')}: **${hide ? '•••' : nameOf(ppl[0])}**` + (ppl.length > 1 ? `, ${tx('squad')}: ${ppl.slice(1, 4).map(p => (hide ? '•••' : nameOf(p))).join(', ')}` : ''));
+    const srv = (y.top_servers || [])[0];
+    if (srv) out.push(`🏠 ${tx('top_server')}: **${hide ? '•••' : srv.name}**`);
+    const emj = (y.emoji || []).map(e => e[0]).filter(e => e[0] !== '<').slice(0, 5);
+    if (emj.length) out.push(`${emj[0]} ${cap(tx('top_emoji'))}: ${emj.join(' ')}`);
+    if ((y.games || [])[0]) out.push(`🎮 **${gameName(y.games[0])}**`);
+    out.push('-# Discord Archive Viewer');
+    return out.join('\n');
+  }
+
+  // ── ZIP (stored, no compression: PNGs are compressed already) ─────
+  const CRC_T = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+    return t;
+  })();
+  function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  async function zipFiles(files) {
+    const enc = new TextEncoder(), now = new Date(), parts = [], central = [];
+    const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    let off = 0, cdSize = 0;
+    for (const f of files) {
+      const data = new Uint8Array(await f.blob.arrayBuffer()), name = enc.encode(f.name), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30));
+      [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4],
+        [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]]
+        .forEach(([o, v, n]) => (n === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true)));
+      parts.push(h, name, data);
+      const cd = new DataView(new ArrayBuffer(46));
+      [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4],
+        [20, data.length, 4], [24, data.length, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, off, 4]]
+        .forEach(([o, v, n]) => (n === 4 ? cd.setUint32(o, v, true) : cd.setUint16(o, v, true)));
+      central.push(cd, name);
+      off += 30 + name.length + data.length; cdSize += 46 + name.length;
+    }
+    const e = new DataView(new ArrayBuffer(22));
+    [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, cdSize, 4], [16, off, 4], [20, 0, 2]]
+      .forEach(([o, v, n]) => (n === 4 ? e.setUint32(o, v, true) : e.setUint16(o, v, true)));
+    return new Blob(parts.concat(central, [e]), { type: 'application/zip' });
+  }
+  CP._zip = zipFiles;                                    // for tests
+  CP._pack = () => buildPack(() => {});
+  CP._text = () => shareText(DATA.data[S.year]);
+
+  // ── saving and copying ────────────────────────────────────────────
+  const toast = k => has('showToast') && showToast(tx(k));
+  function download(url, name) {
     const a = document.createElement('a');
-    a.href = S.shareUrl; a.download = `checkpoint-${S.year}.png`;
+    a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
-    if (has('showToast')) showToast(tx('saved'));
   }
-  function copyShare() {
-    if (!S.shareBlob || !canCopy()) return;
-    navigator.clipboard.write([new ClipboardItem({ 'image/png': S.shareBlob })])
-      .then(() => has('showToast') && showToast(tx('copied')), () => has('showToast') && showToast(tx('copy_fail')));
+  function copyImage(blob, okKey) {
+    if (!blob || !canCopy()) return;
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => toast(okKey), () => toast('copy_fail'));
   }
+  function saveShare() { if (S.shareUrl) { download(S.shareUrl, `checkpoint-${S.year}.png`); toast('saved'); } }
+  function copyShare() { copyImage(S.shareBlob, 'copied'); }
+  const canShareFiles = () => {
+    try { return !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'x.png', { type: 'image/png' })] })); } catch (e) { return false; }
+  };
+
+  // ── the share sheet ───────────────────────────────────────────────
+  const sheetOpen = () => { const s = $('#cp-sheet'); return !!(s && !s.hidden); };
+  function openSheet() {
+    const sh = $('#cp-sheet');
+    if (!S.open || !sh) return;
+    closePop(true); toggleYearMenu(false, true);
+    sh.hidden = false; S.sheetPause = true;
+    const y = DATA.data[S.year], n = storyDefs(y).length + 2;
+    sh.innerHTML = `<div class="cp-sheet-in">` +
+      `<div class="cp-sheet-head"><div class="t" id="cp-sheet-t">${t('sh_title', { y: S.year })}</div>` +
+      `<button class="cp-btn" type="button" data-sheet="close" aria-label="${t('close')}">✕</button></div>` +
+      `<div class="cp-sheet-sub">${t('sh_sub', { n: n - 1 })}</div>` +
+      `<div class="cp-strip" id="cp-strip">${Array.from({ length: n }, (_, i) => `<span class="sk${i === n - 1 ? ' poster' : ''}"></span>`).join('')}</div>` +
+      `<div class="cp-sheet-status" id="cp-sheet-status" aria-live="polite">${t('sh_making', { i: 0, n })}</div>` +
+      `<div class="cp-sheet-acts">` +
+      (canShareFiles() ? `<button class="cp-act primary" type="button" data-sheet="native" disabled>${t('sh_native')}</button>` : '') +
+      (canCopy() ? `<button class="cp-act${canShareFiles() ? '' : ' primary'}" type="button" data-sheet="poster-copy" disabled>${t('sh_poster_copy')}</button>` : '') +
+      `<button class="cp-act" type="button" data-sheet="poster-save" disabled>${t('sh_poster_save')}</button>` +
+      `<button class="cp-act" type="button" data-sheet="zip" disabled>${t('sh_zip')}</button>` +
+      `<button class="cp-act" type="button" data-sheet="text">${t('sh_text')}</button></div>` +
+      `<label class="cp-toggle"><input type="checkbox" data-sheet="hide"${S.shareHide ? ' checked' : ''}> ${t('hide_names')}</label>` +
+      `<div class="cp-sheet-note">${t('sh_note')}</div></div>`;
+    setTimeout(() => { const x = $('[data-sheet="close"]', sh); if (x) x.focus({ preventScroll: true }); }, 60);
+    fillPack();
+  }
+  function closeSheet(noFocus) {
+    const sh = $('#cp-sheet');
+    if (!sh || sh.hidden) return;
+    sh.hidden = true; sh.innerHTML = ''; S.sheetPause = false;
+    if (!noFocus) { const b = $('#cp-share'); if (b) b.focus({ preventScroll: true }); }
+  }
+  async function fillPack() {
+    const status = () => $('#cp-sheet-status');
+    try {
+      const pack = await buildPack((i, n) => { const s = status(); if (s) s.textContent = tx('sh_making', { i, n }); });
+      if (!pack || !sheetOpen()) return;
+      const all = pack.files.concat([pack.poster]);
+      $('#cp-strip').innerHTML = all.map(f => `<a href="${f.url}" download="${E(f.name)}" class="${f.kind}" title="${t('sh_card_dl')}">` +
+        `<img src="${f.url}" alt="${E(f.name)}"></a>`).join('');
+      $$('#cp-sheet [data-sheet][disabled]').forEach(b => { b.disabled = false; });
+      status().textContent = tx('sh_ready', { n: all.length });
+    } catch (e) {
+      console.error('[Checkpoint] share pack failed', e);
+      const s = status(); if (s) s.textContent = tx('sh_fail');
+    }
+  }
+  async function sheetAct(el) {
+    const y = DATA.data[S.year];
+    switch (el.dataset.sheet) {
+      case 'close': closeSheet(); break;
+      case 'text': {
+        const text = shareText(y);
+        if (window.UIX && UIX.copy) UIX.copy(text, '', tx('sh_text_copied'));
+        else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('sh_text_copied'));
+        break;
+      }
+      case 'poster-copy': copyImage(PACK.poster && PACK.poster.blob, 'sh_poster_copied'); break;
+      case 'poster-save': if (PACK.poster) { download(PACK.poster.url, PACK.poster.name); toast('saved'); } break;
+      case 'zip': {
+        if (!PACK.files.length) break;
+        el.disabled = true;
+        try {
+          const blob = await zipFiles(PACK.files.concat([PACK.poster, { name: `checkpoint-${S.year}.txt`, blob: new Blob([shareText(y)], { type: 'text/plain' }) }]));
+          const url = URL.createObjectURL(blob);
+          download(url, `checkpoint-${S.year}.zip`); toast('sh_saved_zip');
+          setTimeout(() => URL.revokeObjectURL(url), 30000);
+        } finally { el.disabled = false; }
+        break;
+      }
+      case 'native': {
+        const files = PACK.files.concat([PACK.poster]).map(f => new File([f.blob], f.name, { type: 'image/png' }));
+        try { await navigator.share({ files, title: 'Checkpoint ' + S.year, text: shareText(y) }); }
+        catch (e) { if (!e || e.name !== 'AbortError') toast('sh_fail'); }
+        break;
+      }
+      case 'hide': {
+        S.shareHide = !!el.checked;
+        const t2 = $('#cp-stage [data-act="hide"]'); if (t2) t2.checked = S.shareHide;
+        renderShare(y); openSheet();
+        break;
+      }
+      default: break;
+    }
+  }
+  CP.share = openSheet;
 
   // ── actions (delegated) ───────────────────────────────────────────
   function act(a) {
@@ -1009,6 +1700,7 @@
       case 'save': saveShare(); break;
       case 'copy': copyShare(); break;
       case 'replay': go(0, -1); break;
+      case 'share': openSheet(); break;
       case 'hide': S.shareHide = !!a.checked; renderShare(y); break;
       case 'open-cp': open(); break;
       default: break;
@@ -1024,7 +1716,7 @@
     w.className = 'rail-wrap'; w.id = 'rail-cp-wrap';
     let seen = false;
     try { seen = localStorage.getItem('cp-seen') === '1'; } catch (e) { /* ignore */ }
-    w.innerHTML = '<div class="rail-pill"></div><div class="rail-icon" id="rail-cp" data-tip="Checkpoint" tabindex="0" role="button" aria-label="Checkpoint">🏁</div>' +
+    w.innerHTML = '<div class="rail-pill"></div><div class="rail-icon" id="rail-cp" data-tip="Checkpoint" tabindex="0" role="button" aria-label="Checkpoint"><i class="cp-flag"></i></div>' +
       (seen ? '' : '<span class="cp-new">NEW</span>');
     home.after(w);
     const ic = $('#rail-cp');
@@ -1032,16 +1724,19 @@
     ic.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   }
   function renderBanner() {
-    const hero = $('#home .hero');
-    if (!hero) return;
+    // After the totals and the emoji strip: the masthead stays the first thing on Home.
+    const anchor = $('#stats-row2-el') || $('#stats-row-el') || $('#home .hero');
+    if (!anchor) return;
     let sec = $('#cp-banner-sec');
     if (!sec) {
       sec = document.createElement('div'); sec.className = 'cp-banner-sec'; sec.id = 'cp-banner-sec';
-      hero.after(sec);
+      anchor.after(sec);
     }
-    sec.innerHTML = `<div class="cp-banner" role="button" tabindex="0" data-act="open-cp"><div class="cp-banner-emoji">🏁</div>` +
-      `<div class="cp-banner-text"><div class="cp-banner-title">${t('banner_title', { y: defaultYear() })}</div>` +
-      `<div class="cp-banner-sub">${t('banner_sub')}</div></div><div class="cp-banner-cta">${t('banner_cta')}</div></div>`;
+    sec.innerHTML = `<div class="cp-banner" role="button" tabindex="0" data-act="open-cp">` +
+      `<div class="cp-banner-year">${E(defaultYear())}</div>` +
+      `<div class="cp-banner-title">${t('banner_title')}</div>` +
+      `<div class="cp-banner-sub">${t('banner_sub')}</div>` +
+      `<div class="cp-banner-cta">${t('banner_cta')} <kbd>C</kbd></div></div>`;
   }
   const HMS = { year: null };
   function hmYears() { return Array.from(new Set(Object.keys(HM).map(d => d.slice(0, 4)))).sort(); }
@@ -1054,13 +1749,12 @@
       `<button class="cp-tab${y === HMS.year ? ' on' : ''}" type="button" role="tab" aria-selected="${y === HMS.year}" data-year="${y}">${y}</button>`).join('');
     const days = Object.keys(HM).filter(d => d.startsWith(HMS.year));
     const total = days.reduce((s, d) => s + HM[d][0], 0);
-    const swatch = ['rgba(255,255,255,.055)', 'rgba(88,101,242,.32)', 'rgba(88,101,242,.55)', 'rgba(120,132,255,.82)', '#a5b0ff'];
-    let html = heatmapHtml(HMS.year, false);
+    let html = heatmapHtml(HMS.year);
     if (!animate) html = html.replace(' anim"', '"');
     $('#cp-hm').innerHTML = html +
       `<div class="cp-hm-foot"><span class="cp-hm-stats">${t('hm_stats', { n: nf(total), d: nf(days.length), s: nf(yearStreak(HMS.year)) })}` +
       ((typeof GEN_TZ !== 'undefined') && GEN_TZ ? ` · ${t('tz_note', { tz: GEN_TZ })}` : '') + `</span>` +
-      `<span class="cp-hm-legend">${t('hm_less')} ${swatch.map(c => `<i style="background:${c}"></i>`).join('')} ${t('hm_more')}</span></div>`;
+      `<span class="cp-hm-legend">${t('hm_less')} ${[0, 1, 2, 3, 4].map(l => `<i class="c l${l}"></i>`).join('')} ${t('hm_more')}</span></div>`;
   }
   function renderOTD() {
     const sec = $('#cp-sec-otd');
@@ -1079,16 +1773,17 @@
     $('#cp-otd-date').textContent = when;
     $('#cp-otd').innerHTML = rows.length ? rows.map((r, i) => {
       const [yr, n, prevw, ch, , mid] = r, ago = Y - yr;
-      return `<div class="cp-otd-card cp-glass" style="--i:${i}" data-act="${mid ? 'msg' : 'open'}" data-ch="${E(ch)}" data-mid="${E(mid)}" tabindex="0" role="button">` +
-        `<div class="cp-otd-yr"><b>${yr}</b><span>${ago === 1 ? t('year_ago') : t('years_ago', { n: ago })} · ${t('n_msgs', { n: nf(n) })}</span></div>` +
+      return `<div class="cp-otd-card tile click" style="--i:${i}" data-act="${mid ? 'msg' : 'open'}" data-ch="${E(ch)}" data-mid="${E(mid)}" tabindex="0" role="button">` +
+        `<div class="cp-otd-yr"><b>${yr}</b><span>${ago === 1 ? t('year_ago') : t('years_ago', { n: ago })}, ${t('n_msgs', { n: nf(n) })}</span></div>` +
         (prevw ? `<div class="cp-otd-q">“${E(prevw)}”</div>` : '') + `<div class="cp-otd-ch">${E(chLabel(ch))}</div></div>`;
     }).join('') : `<div class="cp-empty">${t('otd_none')}</div>`;
   }
+  // The account's creation date is in the Home masthead, so the timeline starts
+  // with the first message.
   function renderMilestones() {
     const sec = $('#cp-sec-miles');
     if (!sec) return;
     const items = [];
-    if ((typeof USER !== 'undefined') && USER.created_at) items.push({ ico: '🎂', title: tx('ms_account'), d: USER.created_at.slice(0, 10) });
     MILES.forEach(m => items.push({
       ico: m.n === 1 ? '🌱' : m.n >= 100000 ? '🏆' : m.n >= 10000 ? '🥇' : '⭐',
       title: m.n === 1 ? tx('ms_first') : tx('ms_nth', { n: nf(m.n) }), d: m.ts.slice(0, 10), q: m.preview, ch: m.ch, mid: m.id }));
@@ -1103,8 +1798,8 @@
     $('#cp-miles').innerHTML = items.map(it => {
       const attrs = it.mid ? `data-act="msg" data-ch="${E(it.ch)}" data-mid="${E(it.mid)}" tabindex="0" role="button"`
         : it.day ? `data-act="day" data-day="${E(it.day)}" tabindex="0" role="button"` : '';
-      return `<div class="cp-ms cp-glass${attrs ? ' click' : ''}" ${attrs}><div class="cp-ms-ico">${it.ico}</div><div class="cp-ms-main">` +
-        `<div class="cp-ms-t">${E(it.title)}</div><div class="cp-ms-d">${E(fmtDay(it.d))}${it.ch ? ' · ' + E(chLabel(it.ch)) : ''}</div>` +
+      return `<div class="cp-ms${attrs ? ' click' : ''}" ${attrs}><div class="cp-ms-d">${E(fmtDay(it.d, { day: 'numeric', month: 'short', year: 'numeric' }))}</div><div>` +
+        `<div class="cp-ms-t"><span>${it.ico}</span>${E(it.title)}</div>` + (it.ch ? `<div class="cp-ms-ch">${E(chLabel(it.ch))}</div>` : '') +
         (it.q ? `<div class="cp-ms-q">“${E(it.q)}”</div>` : '') + `</div></div>`;
     }).join('');
     const els = $$('#cp-miles .cp-ms');
@@ -1112,13 +1807,13 @@
     const io = new IntersectionObserver(ents => ents.forEach(en => {
       if (en.isIntersecting) { en.target.classList.add('vis'); io.unobserve(en.target); }
     }), { root: $('#home'), threshold: 0.15 });
-    els.forEach((e, i) => { e.style.transitionDelay = (i % 6) * 70 + 'ms'; io.observe(e); });
+    els.forEach((e, i) => { e.style.transitionDelay = (i % 6) * 50 + 'ms'; io.observe(e); });
   }
   function renderGames() {
     const sec = $('#cp-sec-games');
     if (!sec || !GMS.length) return;
     sec.hidden = false;
-    $('#cp-games').innerHTML = GMS.map((g, i) => `<div class="cp-game cp-glass" style="--i:${i}">${gameIcon(g, 46)}` +
+    $('#cp-games').innerHTML = GMS.map(g => `<div class="cp-game tile">${gameIcon(g, 42)}` +
       `<div style="min-width:0"><div class="cp-game-name" title="${E(gameName(g))}">${E(gameName(g))}</div>` +
       `<div class="cp-game-meta">${g.last_played ? t('last_played', { d: fmtDay(g.last_played, { month: 'short', year: 'numeric' }) }) : ''}</div></div>` +
       `<div class="cp-game-h">${nf1(g.hours)}h<small>${t('total_lbl')}</small></div></div>`).join('');
@@ -1132,11 +1827,12 @@
     const sec = $('#cp-sec-devices');
     if (!sec || !SES.length) return;
     sec.hidden = false;
-    $('#cp-devices').innerHTML = SES.map(s => `<div class="cp-dev cp-glass"><div class="cp-dev-ico">${osIcon(s)}</div>` +
+    $('#cp-devices').innerHTML = SES.map(s => `<div class="cp-dev"><div class="cp-dev-ico">${osIcon(s)}</div>` +
       `<div class="cp-dev-main"><div class="cp-dev-t">${E(s.os || '?')} · ${E(s.platform || '?')}</div>` +
       `<div class="cp-dev-d">${t('dev_detail', { c: s.created ? fmtDay(s.created) : '—', l: s.last_used ? fmtDay(s.last_used) : '—' })}${s.ip ? ' · ' + E(s.ip) : ''}</div></div>` +
       `<span class="cp-badge${s.mfa ? '' : ' off'}">${s.mfa ? '2FA' : t('no_mfa')}</span></div>`).join('');
   }
+  // Poker totals use the same figure cells as the Home totals band.
   function renderPoker() {
     const sec = $('#cp-sec-poker');
     if (!sec || !PKR || !PKR.games_played) return;
@@ -1144,7 +1840,8 @@
     const rows = [['🃏', PKR.games_played, 'pk_games'], ['🏆', PKR.games_won, 'pk_won'], ['💰', PKR.biggest_pot, 'pk_pot'],
       ['🪙', PKR.most_chips, 'pk_chips'], ['🔥', PKR.all_ins, 'pk_allin'], ['🙅', PKR.folds, 'pk_folds'], ['⏱️', PKR.play_time_min, 'pk_time']];
     $('#cp-poker').innerHTML = rows.filter(r => r[1] !== undefined).map(r =>
-      `<div class="cp-stat cp-glass"><b>${r[0]} ${nf(r[1])}</b><span>${t(r[2])}</span></div>`).join('');
+      `<div class="stat-card"><div class="stat-card-body"><div class="stat-card-num">${nf(r[1])}</div>` +
+      `<div class="stat-card-lbl">${r[0]} ${t(r[2])}</div></div></div>`).join('');
   }
   function renderHome(animate) {
     $$('[data-cp-t]').forEach(el => { el.textContent = tx(el.dataset.cpT); });
@@ -1184,10 +1881,28 @@
     }
     const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
     on('#cp-close', 'click', () => close());
+    on('#cp-share', 'click', () => (sheetOpen() ? closeSheet() : openSheet()));
+    on('#cp-sheet', 'click', e => {
+      const el = e.target.closest('[data-sheet]');
+      if (el && el.dataset.sheet !== 'hide') sheetAct(el);
+      else if (e.target === e.currentTarget) closeSheet();      // click on the dimmed area
+    });
+    on('#cp-sheet', 'change', e => { const el = e.target.closest('[data-sheet="hide"]'); if (el) sheetAct(el); });
     on('#cp-pause', 'click', () => setPaused(!S.paused));
     on('#cp-prev', 'click', () => prev());
     on('#cp-next', 'click', () => next());
-    on('#cp-year', 'change', e => { setYear(e.target.value); e.target.blur(); });
+    on('#cp-year', 'click', () => toggleYearMenu());
+    on('#cp-year-menu', 'click', e => {
+      const o = e.target.closest('.cp-yo');
+      if (!o) return;
+      toggleYearMenu(false);
+      if (o.dataset.year !== S.year) setYear(o.dataset.year);
+    });
+    document.addEventListener('pointerdown', e => {
+      if (!yearMenuOpen() || e.target.closest('.cp-yearpick')) return;
+      toggleYearMenu(false, true);
+      if (e.target.closest('#cp-stage')) e.stopPropagation();   // the tap only closes the menu
+    }, true);
     on('#cp-progress', 'click', e => { const s = e.target.closest('.cp-seg'); if (s) go(Number(s.dataset.j), Number(s.dataset.j) < S.i ? -1 : 1); });
     on('#cp .cp-backdrop', 'click', () => close());
     on('#cp-pop', 'click', e => { const a = e.target.closest('[data-act]'); if (a) act(a); });
@@ -1206,23 +1921,13 @@
         const tb = e.target.closest('#cp-hm-tabs .cp-tab');
         if (tb) { HMS.year = tb.dataset.year; renderHeatmap(true); return; }
         const cell = e.target.closest('#cp-hm .c[data-day]');
-        if (cell && Number(cell.dataset.n) > 0) { tip(null); showPop(cell, popDay(cell.dataset.day)); return; }
-        const col = e.target.closest('.cp-collapse');
-        if (col) { col.classList.toggle('open'); const tg = $('#' + col.dataset.target); if (tg) tg.classList.toggle('cp-collapsed'); }
+        if (cell && Number(cell.dataset.n) > 0) showPop(cell, popDay(cell.dataset.day));
       });
       home.addEventListener('keydown', e => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         const a = e.target.closest && e.target.closest('[data-act]');
         if (a && a.tagName !== 'BUTTON' && (a.closest('.cp-home') || a.closest('.cp-banner-sec'))) { e.preventDefault(); act(a); }
       });
-      home.addEventListener('mouseover', e => {
-        const cell = e.target.closest('#cp-hm .c[data-day]');
-        if (!cell) return;
-        const n = Number(cell.dataset.n), d = fmtDay(cell.dataset.day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-        const r = cell.getBoundingClientRect();
-        tip(n ? tx('hm_tip', { n: nf(n), d }) : tx('hm_tip0', { d }), r.left + r.width / 2, r.top);
-      });
-      home.addEventListener('mouseout', e => { if (e.target.closest('#cp-hm .c')) tip(null); });
     }
     document.addEventListener('visibilitychange', () => { S.hidden = document.hidden; });
     document.addEventListener('dv:lang', () => {

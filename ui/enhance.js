@@ -16,8 +16,8 @@
   const toast = m => { if (has('showToast')) showToast(m); };
 
   // ── clipboard ─────────────────────────────────────────────────────
-  function copy(text, what) {
-    const done = () => toast(L('Αντιγράφηκε', 'Copied') + (what ? ': ' + what : ''));
+  function copy(text, what, msg) {
+    const done = () => toast(msg || (L('Αντιγράφηκε', 'Copied') + (what ? ': ' + what : '')));
     const fallback = () => {
       const ta = document.createElement('textarea');
       ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
@@ -30,11 +30,47 @@
   }
   UIX.copy = copy;
 
+  // ── count-up for big figures (Home totals and the Checkpoint slides) ─
+  // <x data-count="1234" [data-dec="1"]>: counts from 0 with an ease-out curve.
+  const RM = UIX.RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const loc = () => L('el-GR', 'en-GB');
+  function fmtCount(v, to, dec) {
+    if (dec) return v.toLocaleString(loc(), { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    if (to >= 1e6) return v.toLocaleString(loc(), { notation: 'compact', maximumFractionDigits: 1 });
+    return Math.round(v).toLocaleString(loc());
+  }
+  function settle(el) {
+    const to = Number(el.dataset.count) || 0;
+    el.textContent = fmtCount(to, to, Number(el.dataset.dec) || 0);
+  }
+  function countUp(root, delay) {
+    $$('[data-count]', root).forEach(el => {
+      const to = Number(el.dataset.count) || 0, dec = Number(el.dataset.dec) || 0;
+      if (RM || !to) { settle(el); return; }
+      const T = Math.min(1500, 600 + Math.log10(to + 1) * 220);
+      const t0 = performance.now() + (delay == null ? 200 : delay);
+      el.textContent = fmtCount(0, to, dec);
+      const step = now => {
+        if (!el.isConnected) return;
+        const p = Math.min(1, Math.max(0, (now - t0) / T));
+        el.textContent = fmtCount(p === 1 ? to : to * (1 - Math.pow(1 - p, 4)), to, dec);
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  UIX.countUp = countUp;
+  const band = document.getElementById('stats-row-el');
+  if (band) countUp(band, 420);                       // starts as the loading screen fades
+  document.addEventListener('dv:lang', () => { if (band) $$('[data-count]', band).forEach(settle); });
+
   // ── tooltips ──────────────────────────────────────────────────────
   const tip = document.createElement('div');
   tip.id = 'uix-tip'; tip.className = 'uix-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
   document.body.appendChild(tip);
-  let tipFor = null, tipTimer = 0;
+  // Once a tooltip has been shown, moving straight to the next element shows its
+  // tooltip at once ("warm"), so scrubbing across the heatmap or the rail is fluid.
+  let tipFor = null, tipTimer = 0, warmUntil = 0;
   function claim(el) {
     // Move the native title into data-uix-tip so the browser never shows its own tooltip.
     const t = el.getAttribute('title');
@@ -47,43 +83,45 @@
     }
     return el.dataset.uixTip || '';
   }
-  function hideTip() {
+  function hideTip(keepWarm) {
     clearTimeout(tipTimer); tipFor = null;
-    tip.classList.remove('on', 'below'); tip.hidden = true;
+    if (keepWarm === true && tip.classList.contains('on')) warmUntil = performance.now() + 450;
+    tip.classList.remove('on', 'below', 'right', 'warm'); tip.hidden = true;
   }
-  function showTip(el, text) {
+  function showTip(el, text, warm) {
     if (!el.isConnected) return;
-    tip.textContent = text; tip.hidden = false; tip.classList.remove('on', 'below', 'right');
+    tip.textContent = text; tip.hidden = false; tip.classList.remove('on', 'below', 'right', 'warm');
     const r = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
     if (el.closest('#rail')) {                       // rail icons: tooltip to the right
       tip.style.left = (r.right + 12) + 'px';
       tip.style.top = Math.max(8, r.top + r.height / 2 - t.height / 2) + 'px';
       tip.classList.add('right');
-      requestAnimationFrame(() => tip.classList.add('on'));
-      return;
+    } else {
+      let x = r.left + r.width / 2 - t.width / 2;
+      x = Math.max(8, Math.min(window.innerWidth - t.width - 8, x));
+      let y = r.top - t.height - 9, below = false;
+      if (y < 8) { y = r.bottom + 9; below = true; }
+      tip.style.left = x + 'px'; tip.style.top = y + 'px';
+      tip.style.setProperty('--ax', Math.max(10, Math.min(t.width - 10, r.left + r.width / 2 - x)) + 'px');
+      tip.classList.toggle('below', below);
     }
-    let x = r.left + r.width / 2 - t.width / 2;
-    x = Math.max(8, Math.min(window.innerWidth - t.width - 8, x));
-    let y = r.top - t.height - 10, below = false;
-    if (y < 8) { y = r.bottom + 10; below = true; }
-    tip.style.left = x + 'px'; tip.style.top = y + 'px';
-    tip.style.setProperty('--ax', Math.max(10, Math.min(t.width - 10, r.left + r.width / 2 - x)) + 'px');
-    tip.classList.toggle('below', below);
-    requestAnimationFrame(() => tip.classList.add('on'));
+    if (warm) tip.classList.add('warm', 'on');
+    else requestAnimationFrame(() => tip.classList.add('on'));
   }
   document.addEventListener('mouseover', e => {
     const el = e.target.closest && e.target.closest('[title], [data-uix-tip], #rail .rail-icon[data-tip]');
     if (el === tipFor) return;
-    hideTip();
-    if (!el || el.closest('#cp-hm')) return;          // the heatmap has its own live tooltip
+    hideTip(true);
+    if (!el) return;
     const text = el.matches('#rail .rail-icon[data-tip]') && !el.hasAttribute('title') && !el.dataset.uixTip
       ? el.dataset.tip : claim(el);
     if (!text) return;
     tipFor = el;
-    tipTimer = setTimeout(() => showTip(el, text), 260);
+    if (performance.now() < warmUntil) showTip(el, text, true);
+    else tipTimer = setTimeout(() => showTip(el, text), 260);
   }, true);
   document.addEventListener('mouseout', e => {
-    if (tipFor && (!e.relatedTarget || !tipFor.contains(e.relatedTarget))) hideTip();
+    if (tipFor && (!e.relatedTarget || !tipFor.contains(e.relatedTarget))) hideTip(true);
   }, true);
   ['mousedown', 'wheel', 'keydown', 'scroll'].forEach(ev => document.addEventListener(ev, hideTip, true));
   // Keyboard focus shows the tooltip too
@@ -198,6 +236,7 @@
         it('➡️', L('Επόμενο', 'Next'), () => CP.next(), '→'),
         it('⬅️', L('Προηγούμενο', 'Previous'), () => CP.prev(), '←'),
         st.key === 'summary' ? it('⬇️', L('Αποθήκευση κάρτας', 'Save card'), () => CP.save()) : null,
+        CP.share ? it('📤', L('Κοινοποίηση όλου του recap', 'Share the whole recap'), () => CP.share(), 'S') : null,
         '-',
         it('✕', L('Κλείσιμο', 'Close'), () => CP.close(), 'Esc'),
       ]);
