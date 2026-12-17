@@ -91,6 +91,26 @@ class EdgeCasesTest(unittest.TestCase):
         act = cd.parse_activity(Path(self.tmp.name), utc_loc())
         self.assertEqual(act["years"]["2026"]["voice_ms"], 600000 + 120000)
 
+    def test_device_clock_years_off_uses_server_time(self):
+        # A phone whose clock said 2075: the server "timestamp" is right, and an
+        # event that only has a client time in the future is dropped.
+        self._write("analytics", [
+            json.dumps({"event_type": "app_opened", "event_id": "a",
+                        "client_track_timestamp": "2075-06-01T10:00:00Z",
+                        "timestamp": "2026-06-01T10:00:00Z"}),
+            json.dumps({"event_type": "app_opened", "event_id": "b",
+                        "client_track_timestamp": "2075-06-02T10:00:00Z"}),
+            json.dumps({"event_type": "voice_disconnect", "event_id": "c",
+                        "client_track_timestamp": "2076-01-02T10:00:00Z", "duration": 60000}),
+            json.dumps({"event_type": "app_opened", "event_id": "d",
+                        "timestamp": "2009-01-01T10:00:00Z"}),
+        ])
+        from datetime import datetime
+        act = cd.parse_activity(Path(self.tmp.name), utc_loc(), now=datetime(2026, 12, 17))
+        self.assertEqual(sorted(act["years"]), ["2026"])
+        self.assertEqual(act["years"]["2026"]["events"]["app_opened"], 1)
+        self.assertEqual(act["range"][1][:4], "2026")
+
     def test_monthly_max_of_sources(self):
         self._write("reporting", [
             json.dumps({"event_type": "voice_disconnect", "event_id": "a",

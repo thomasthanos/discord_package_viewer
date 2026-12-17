@@ -214,8 +214,13 @@ COUNTED_EVENTS = (
 )
 _VOICE_EVENTS = (b'"voice_disconnect"', b'"leave_voice_channel"', b'"video_stream_ended"')
 _ET_RE = re.compile(rb'"event_type"\s*:\s*"([A-Za-z0-9_]+)"')
-_EVTS_RE = re.compile(
-    rb'"(?:timestamp|client_track_timestamp|day_pt)"\s*:\s*"(?:\\")?([0-9][0-9:.TZ +-]{9,40}?)(?:\\")?"')
+# Event time, server clock first. "client_track_timestamp" comes from the
+# device's own clock, which can be decades off: a phone set to 2075 once turned
+# into whole Checkpoint years of its own.
+_EVTS_RES = tuple(
+    re.compile(rb'"' + key + rb'"\s*:\s*"(?:\\")?([0-9][0-9:.TZ +-]{9,40}?)(?:\\")?"')
+    for key in (rb"timestamp", rb"client_track_timestamp", rb"day_pt"))
+_DISCORD_LAUNCH = datetime(2015, 5, 1)
 _MAX_SESSION_MS = 24 * 3600 * 1000
 _DM_GUILD = (None, "", "0", 0)
 
@@ -256,7 +261,20 @@ def _new_year():
             "events": {}, "monthly_voice_ms": [0] * 12}
 
 
-def parse_activity(pkg_path, localize, progress=None):
+def _event_time(line, localize, latest):
+    """(local datetime, raw text) of an event's time, or (None, None) when no
+    timestamp field holds a date between Discord's launch and `latest`."""
+    for rx in _EVTS_RES:
+        m = rx.search(line)
+        if not m:
+            continue
+        local = localize.to_datetime(m.group(1).decode("ascii"))
+        if local is not None and _DISCORD_LAUNCH <= local <= latest:
+            return local, m.group(1)
+    return None, None
+
+
+def parse_activity(pkg_path, localize, progress=None, now=None):
     """Scan every Activity sub-folder once.
 
     Returns {"folders", "files", "duplicates", "totals", "range", "years"} where
@@ -276,6 +294,7 @@ def parse_activity(pkg_path, localize, progress=None):
     sessions = {}                  # (ym, source) → [session dict]
     streams = []
     tmin = tmax = None
+    latest = (now or datetime.now()) + timedelta(days=2)   # nothing can happen after the export
     if progress and files:
         mb = sum(fp.stat().st_size for _, fp in files) / 1048576
         progress(f"  Activity: scanning {len(files)} files ({mb:,.0f} MB)…")
@@ -298,8 +317,7 @@ def parse_activity(pkg_path, localize, progress=None):
                     "voice_disconnect", "leave_voice_channel", "video_stream_ended")
                 if etype not in COUNTED_EVENTS and not is_voice:
                     continue
-                tm = _EVTS_RE.search(line)
-                local = localize.to_datetime(tm.group(1).decode("ascii")) if tm else None
+                local, raw_ts = _event_time(line, localize, latest)
                 if local is None:
                     continue
                 if tmin is None or local < tmin:
@@ -316,7 +334,7 @@ def parse_activity(pkg_path, localize, progress=None):
                     d = json.loads(line)
                 except ValueError:
                     continue
-                key = d.get("event_id") or (etype, tm.group(1), d.get("channel_id"),
+                key = d.get("event_id") or (etype, raw_ts, d.get("channel_id"),
                                             d.get("duration"))
                 if key in seen:
                     dups += 1
