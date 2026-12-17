@@ -78,6 +78,13 @@ class UiFilesTest(unittest.TestCase):
         self.assertIn(".uix-tip", html)
         self.assertIn("UIX.onContextMenu", html)
 
+    def test_fonts_are_inlined(self):
+        html = generated_html()[0]
+        self.assertNotIn("fonts.googleapis.com", html)
+        self.assertIn("url(data:font/woff2;base64,", html)
+        for fam in ("Sofia Sans Extra Condensed", "Noto Serif Display", "JetBrains Mono"):
+            self.assertIn("font-family: '%s'" % fam, html)
+
     def test_version_in_output(self):
         import generate_discord_viewer as g
         html = generated_html()[0]

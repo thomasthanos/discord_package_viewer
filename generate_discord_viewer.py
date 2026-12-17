@@ -77,6 +77,30 @@ def _vendor_script_tag(name, cdn_url):
         return f'<script src="{cdn_url}"></script>'
 
 
+GOOGLE_FONTS_URL = (
+    "https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400..800"
+    "&family=Sofia+Sans+Extra+Condensed:ital,wght@0,500..900;1,500..900"
+    "&family=Noto+Serif+Display:ital,wght@1,500..800&family=JetBrains+Mono:wght@400..700&display=swap")
+
+
+def _fonts_tag():
+    """Inline the bundled fonts (vendor/fonts) so the viewer looks the same
+    offline and makes no request to Google; fall back to Google Fonts."""
+    css_path = _resource_path("vendor", "fonts", "fonts.css")
+    try:
+        css = css_path.read_text(encoding="utf-8")
+        files = {}
+        for name in set(re.findall(r"url\(([\w.-]+\.woff2)\)", css)):
+            files[name] = base64.b64encode((css_path.parent / name).read_bytes()).decode()
+    except OSError as e:
+        log.warning("Bundled fonts missing (%s) — the viewer will load them from Google Fonts", e)
+        return ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
+                f'<link href="{GOOGLE_FONTS_URL}" rel="stylesheet">')
+    css = re.sub(r"/\*.*?\*/\s*", "", css, flags=re.S)
+    css = re.sub(r"url\(([\w.-]+\.woff2)\)", lambda m: f"url(data:font/woff2;base64,{files[m.group(1)]})", css)
+    return f"<style>{css}</style>"
+
+
 # Embed browser-icon.ico as base64 favicon
 def _load_ico():
     for name in ("browser-icon.ico", "icon.ico"):
@@ -1028,6 +1052,7 @@ def generate_html(user, servers_idx, channels, all_msgs, stats, activity, avatar
                     .replace("\u2029", "\\u2029"))
 
     UI = cpui.load_ui()
+    FONTS_TAG = _fonts_tag()
     CHART_TAG = _vendor_script_tag(
         "chart.umd.min.js", "https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js")
 
@@ -1062,8 +1087,7 @@ let contentHtml = linkify(raw);
 <meta name="generator" content="Discord Archive Viewer {__version__}">
 <title>Discord Archive · {user.get('global_name','')}</title>
 <link rel="icon" type="image/x-icon" href="{ICO_B64}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:ital,wght@0,400..800;1,400..800&family=Sofia+Sans+Extra+Condensed:ital,wght@0,500..900;1,500..900&family=Noto+Serif+Display:ital,wght@1,500..800&family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+{FONTS_TAG}
 {CHART_TAG}
 <style>
 :root{{
