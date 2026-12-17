@@ -14,6 +14,8 @@
   const GMS = (typeof GAMES !== 'undefined' && GAMES) || [];
   const SES = (typeof SESSIONS !== 'undefined' && SESSIONS) || [];
   const PKR = (typeof POKER !== 'undefined' && POKER) || {};
+  const EMO_IMG = (typeof EMOJI_IMG !== 'undefined' && EMOJI_IMG) || {};   // emoji id → data URI
+  const SRV_IMG = (typeof SERVER_ICONS !== 'undefined' && SERVER_ICONS) || {};
   const RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -253,7 +255,7 @@
   }
   function emo(e) {
     const m = /^<(a?):(\w+):(\d+)>$/.exec(e || '');
-    if (m) return `<img class="cp-emoji-img" src="https://cdn.discordapp.com/emojis/${m[3]}.${m[1] ? 'gif' : 'webp'}?size=64&quality=lossless" alt=":${E(m[2])}:" title=":${E(m[2])}:" loading="lazy" onerror="const s=document.createElement('span');s.className='emoji-alt';s.textContent=this.alt;this.replaceWith(s)">`;
+    if (m) return `<img class="cp-emoji-img" src="${E(EMO_IMG[m[3]] || `https://cdn.discordapp.com/emojis/${m[3]}.${m[1] ? 'gif' : 'webp'}?size=64&quality=lossless`)}" alt=":${E(m[2])}:" title=":${E(m[2])}:" loading="lazy" onerror="const s=document.createElement('span');s.className='emoji-alt';s.textContent=this.alt;this.replaceWith(s)">`;
     return E(e);
   }
   const gameName = g => g.name || tx('game_unknown', { id: String(g.app_id).slice(-4) });
@@ -1050,6 +1052,16 @@
       const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src;
     });
   }
+  async function drawPic(c, src, x, y, size, round) {
+    const im = await loadImg(src || '');
+    if (!im) return false;
+    c.save(); c.beginPath();
+    if (round) c.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2); else rr(c, x, y, size, size, size * 0.22);
+    c.clip(); c.drawImage(im, x, y, size, size); c.restore();
+    return true;
+  }
+  const customEmoji = e => { const m = /^<a?:(\w+):(\d+)>$/.exec(e || ''); return m ? { name: m[1], src: EMO_IMG[m[2]] || '' } : null; };
+  const avatarSrc = id => (id && PPL[id] && PPL[id].avatar) || '';
   async function avatarImg() {
     const m = /^url\("?(.*?)"?\)$/.exec(heroAvatarCss() || '');
     return loadImg(m ? m[1] : '');
@@ -1100,7 +1112,9 @@
     c.fillStyle = PAPER; c.font = CS(700, 54); c.fillText(fitText(c, P.title, 700), 116, 532);
     c.fillStyle = '#c9c6bd'; c.font = CF(500, 25); wrapText(c, P.desc, 116, 574, 700, 32, 2);
     c.font = CF(400, 100); c.textAlign = 'right'; c.fillText(P.e, 966, 560); c.textAlign = 'left';
-    const topEmoji = (y.emoji || []).map(e => e[0]).find(e => e[0] !== '<') || '—';
+    const first = customEmoji(((y.emoji || [])[0] || [])[0]);
+    const topPic = first && first.src ? await loadImg(first.src) : null;
+    const topEmoji = topPic ? '' : (y.emoji || []).map(e => e[0]).find(e => e[0] !== '<') || '—';
     const stats = [
       [nf(y.msgs), tx('messages'), INK.msg], [nf(y.words), tx('words'), INK.ink],
       y.voice && y.voice.ms ? [hrs(y.voice.ms), tx('in_voice'), INK.voice] : [nf(y.active_days), tx('active_days'), INK.days],
@@ -1112,7 +1126,8 @@
     [1, 2].forEach(k => rule(80 + cw * k, 680, 80 + cw * k, 1000));
     stats.forEach((s, i) => {
       const x = 80 + (i % 3) * cw + (i % 3 ? 28 : 0), yy = 660 + Math.floor(i / 3) * 180;
-      c.fillStyle = s[2]; c.font = s[0] === topEmoji ? CF(400, 72) : CD(900, 96); c.fillText(fitText(c, s[0], cw - 48), x, yy + 104);
+      if (i === 4 && topPic) c.drawImage(topPic, x, yy + 28, 88, 88);
+      else { c.fillStyle = s[2]; c.font = i === 4 ? CF(400, 72) : CD(900, 96); c.fillText(fitText(c, s[0], cw - 48), x, yy + 104); }
       c.fillStyle = INK.muted; c.font = CF(600, 25); c.fillText(fitText(c, s[1], cw - 48), x, yy + 146);
     });
     const ppl = y.people || [];
@@ -1347,44 +1362,61 @@
         lg.ms ? [cap(tx('longest_call')), dur(lg.ms), [lg.where && !S.shareHide ? lg.where : '', lg.ts ? fmtShort(lg.ts) : ''].filter(Boolean).join(', ')] : null,
         v.stream_ms ? [cap(tx('golive')), hrs(v.stream_ms) + 'h'] : null]);
     } });
-    if (ppl[0]) D.push({ key: 'people', ink: 'people', draw: k => {
-      const p = ppl[0];
+    if (ppl[0]) D.push({ key: 'people', ink: 'people', draw: async k => {
+      const p = ppl[0], c = k.c;
+      if (!S.shareHide && avatarSrc(p.id)) {
+        c.save(); c.strokeStyle = k.ink; c.lineWidth = 6; c.beginPath(); c.arc(900, k.y + 130, 96, 0, Math.PI * 2); c.stroke(); c.restore();
+        await drawPic(c, avatarSrc(p.id), 812, k.y + 42, 176, true);
+      }
       SL.lead(k, tx('s_side_k')); SL.big(k, shown(String(nameOf(p)).toUpperCase()), 250, k.ink);
       SL.rows(k, [[cap(tx('messages')), nf(p.msgs)], p.call_ms ? [cap(tx('h_calls')), hrs(p.call_ms)] : null,
         p.since ? [cap(tx('first_dm')), fmtDay(p.since, { month: 'short', year: 'numeric' })] : null]);
       if (squad.length || crew) {
         k.y += 30; SL.lead(k, tx('s_squad_k'));
-        SL.rows(k, squad.map((q, i) => [`${pad(i + 2)}   ${shown(nameOf(q))}`, nf(q.msgs)])
-          .concat(crew ? [[`👥   ${shown(crew.name)}`, nf(crew.msgs)]] : []));
+        const list = squad.map((q, i) => ({ r: pad(i + 2), src: S.shareHide ? '' : avatarSrc(q.id), name: shown(nameOf(q)), v: nf(q.msgs) }))
+          .concat(crew ? [{ r: '👥', src: '', name: shown(crew.name), v: nf(crew.msgs) }] : []);
+        for (const it of list) {                         // standings: place, face, name, messages
+          c.fillStyle = LINE; c.fillRect(80, k.y, 920, 2);
+          c.fillStyle = k.ink; c.font = CD(900, 56); c.fillText(it.r, 80, k.y + 74);
+          const has = await drawPic(c, it.src, 168, k.y + 20, 66, true);
+          c.fillStyle = PAPER; c.font = CF(700, 40); c.fillText(fitText(c, it.name, 520), has ? 256 : 168, k.y + 66);
+          c.textAlign = 'right'; c.font = CD(800, 62); c.fillText(it.v, 1000, k.y + 72); c.textAlign = 'left';
+          k.y += 106;
+        }
+        c.fillStyle = LINE; c.fillRect(80, k.y, 920, 2); k.y += 30;
       }
     } });
-    if (srvs.length) D.push({ key: 'servers', ink: 'servers', draw: k => {
+    if (srvs.length) D.push({ key: 'servers', ink: 'servers', draw: async k => {
       const c = k.c, score = s => s.msgs + s.voice_ms / 60000, mx = Math.max(1, ...srvs.map(score));
       SL.lead(k, tx('s_srv_k')); SL.h1(k, tx('s_srv_h', { name: shown(srvs[0].name) }));
       k.y += 10;
-      srvs.forEach((s, i) => {
-        c.fillStyle = PAPER; c.font = CF(700, 42); c.fillText(fitText(c, shown(s.name), 600), 80, k.y + 44);
+      for (let i = 0; i < srvs.length; i++) {
+        const s = srvs[i];
+        const has = !S.shareHide && await drawPic(c, SRV_IMG[s.gid], 80, k.y - 8, 64, false);
+        c.fillStyle = PAPER; c.font = CF(700, 42); c.fillText(fitText(c, shown(s.name), has ? 520 : 600), has ? 160 : 80, k.y + 44);
         c.textAlign = 'right'; c.fillStyle = SOFT; c.font = CM(500, 28);
         c.fillText(tx('n_msgs_short', { n: nf(s.msgs) }) + (s.voice_ms ? ', ' + hrs(s.voice_ms) + 'h' : ''), 1000, k.y + 42); c.textAlign = 'left';
         const w = Math.max(16, (score(s) / mx) * 920);
         c.fillStyle = i ? hatch(c, mixHex(k.ink, '#0e0e11', 0.65)) : k.ink; rr(c, 80, k.y + 66, w, 30, 6); c.fill();
         k.y += 136;
-      });
+      }
       if (y.hangout) {
         k.y += 20;
         SL.rows(k, [[`🔊 ${shown(y.hangout.name || tx('voice_channel'))}`, hrs(y.hangout.ms) + 'h', tx('hangout')]]);
       }
     } });
-    if (em.length || wds.length) D.push({ key: 'emoji', ink: 'emoji', draw: k => {
+    if (em.length || wds.length) D.push({ key: 'emoji', ink: 'emoji', draw: async k => {
       const c = k.c;
       SL.lead(k, tx('s_emo_k')); SL.h1(k, em.length ? tx('s_emo_h') : tx('s_words_h'));
-      em.slice(0, 3).forEach((e, i) => {
-        const x = 80 + i * 310, cm = /^<a?:(\w+):\d+>$/.exec(e[0]);
+      for (let i = 0; i < Math.min(3, em.length); i++) {
+        const e = em[i], x = 80 + i * 310, cm = customEmoji(e[0]);
         c.fillStyle = k.ink; c.font = CD(900, 96); c.fillText(String(i + 1), x, k.y + 90);
-        c.font = cm ? CF(700, 44) : CF(400, 150); c.fillStyle = PAPER;
-        c.fillText(cm ? fitText(c, ':' + cm[1] + ':', 280) : e[0], x, k.y + 260);
+        if (!(cm && await drawPic(c, cm.src, x, k.y + 116, 160, false))) {
+          c.font = cm ? CF(700, 44) : CF(400, 150); c.fillStyle = PAPER;
+          c.fillText(cm ? fitText(c, ':' + cm.name + ':', 280) : e[0], x, k.y + 260);
+        }
         c.fillStyle = SOFT; c.font = CM(500, 30); c.fillText(nf(e[1]) + '×', x, k.y + 320);
-      });
+      }
       if (em.length) k.y += 400;
       if (wds.length) {
         c.fillStyle = SOFT; c.font = CS(500, 44); c.fillText(tx('top_words'), 80, k.y + 40); k.y += 80;
@@ -1407,7 +1439,7 @@
         });
       }
     } });
-    if (gm.length) D.push({ key: 'games', ink: 'games', draw: k => {
+    if (gm.length) D.push({ key: 'games', ink: 'games', draw: async k => {
       const c = k.c, top = k.y, gname = String(gameName(gm[0])).toUpperCase();
       SL.lead(k, tx('s_games_k')); SL.h1(k, tx('s_games_h', { name: gameName(gm[0]) }));
       c.font = CD(900, 104);
@@ -1418,7 +1450,7 @@
       c.fillStyle = k.ink; c.fillRect(80, ct, 920, 96); checker(c, 80, ct + 96, 920, 24, 24);
       c.restore();
       c.fillStyle = PINK; c.font = CM(700, 28); c.fillText(tx('goty').toUpperCase() + '  ' + y.year, 116, ct + 60);
-      c.font = CF(400, 150); c.fillText('🎮', 110, ct + 330);
+      if (!await drawPic(c, gm[0].icon, 104, ct + 176, 190, false)) { c.font = CF(400, 150); c.fillText('🎮', 110, ct + 330); }
       c.font = CD(900, 104); const n = wrapText(c, gname, 330, ct + 250, 640, 96, 2);
       c.fillStyle = mixHex(k.ink, '#000000', 0.55); c.font = CD(900, 120); c.fillText(nf1(gm[0].hours) + 'h', 330, ct + 250 + n * 96 + 90);
       c.fillStyle = PMUTED; c.font = CM(500, 26); c.fillText(tx('total_lbl'), 330, ct + 250 + n * 96 + 136);

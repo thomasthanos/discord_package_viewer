@@ -853,3 +853,94 @@ def resolve_games(app_ids, fetch=None, workers=4, total_timeout=15.0):
         except TypeError:
             ex.shutdown(wait=False)
     return out
+
+
+# ─── IMAGES FOR THE SHARE CARDS ─────────────────────────────────────────
+
+_EMOJI_TAG_RE = re.compile(r"^<(a?):\w+:(\d+)>$")
+
+
+def recap_image_urls(checkpoint, people, server_icons, home_emoji=(), per_year=8):
+    """The remote images the Checkpoint shows: {"avatar": {user id: url},
+    "server": {guild id: url}, "emoji": {emoji id: url}}. Images that are
+    already data URIs are left out."""
+    avatars, servers, emoji = {}, {}, {}
+
+    def add_emoji(e):
+        m = _EMOJI_TAG_RE.match(e or "")
+        if m:
+            ext = "gif" if m.group(1) else "png"
+            emoji.setdefault(m.group(2), f"https://cdn.discordapp.com/emojis/{m.group(2)}.{ext}?size=96")
+
+    for y in (checkpoint or {}).get("data", {}).values():
+        for p in (y.get("people") or [])[:4]:
+            url = ((people or {}).get(p.get("id")) or {}).get("avatar") or ""
+            if url.startswith("http"):
+                avatars[p["id"]] = url
+        for s in (y.get("top_servers") or [])[:5]:
+            url = (server_icons or {}).get(s.get("gid") or "") or ""
+            if url.startswith("http"):
+                servers[s["gid"]] = url
+        for e, _n in (y.get("emoji") or [])[:per_year]:
+            add_emoji(e)
+    for e, _n in list(home_emoji or [])[:24]:
+        add_emoji(e)
+    return {"avatar": avatars, "server": servers, "emoji": emoji}
+
+
+def _image_mime(raw):
+    if raw[:8] == b"\x89PNG\r\n\x1a\n":
+        return "image/png"
+    if raw[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return "image/webp"
+    if raw[:3] == b"\xff\xd8\xff":
+        return "image/jpeg"
+    return ""
+
+
+def inline_images(urls, fetch=None, workers=8, total_timeout=15.0, max_bytes=300_000):
+    """Download images and return {url: data URI}.
+
+    The share cards are drawn on a canvas, and a canvas that has drawn a
+    cross-origin image can no longer be exported, so avatars, server icons and
+    custom emoji are inlined; they then also show offline. Never raises:
+    failures, time-outs, non-images and files over max_bytes are left out.
+    """
+    import base64
+    import time as _t
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    urls = [u for u in dict.fromkeys(urls) if u and str(u).startswith("https://")]
+    if not urls:
+        return {}
+    fetch = fetch or _http_get
+
+    def one(url):
+        raw = fetch(url)
+        mime = _image_mime(raw)
+        if not mime or len(raw) > max_bytes:
+            return url, ""
+        return url, f"data:{mime};base64," + base64.b64encode(raw).decode()
+
+    out = {}
+    deadline = _t.monotonic() + total_timeout
+    ex = ThreadPoolExecutor(max_workers=workers)
+    try:
+        futs = [ex.submit(one, u) for u in urls]
+        for fut in as_completed(futs, timeout=max(0.1, deadline - _t.monotonic())):
+            try:
+                url, data = fut.result(timeout=0)
+            except Exception:
+                continue
+            if data:
+                out[url] = data
+    except Exception:
+        pass                       # overall timeout: keep what we have
+    finally:
+        try:
+            ex.shutdown(wait=False, cancel_futures=True)
+        except TypeError:
+            ex.shutdown(wait=False)
+    return out

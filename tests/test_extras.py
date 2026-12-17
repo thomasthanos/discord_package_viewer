@@ -58,6 +58,38 @@ class ResolveGamesTest(unittest.TestCase):
         self.assertEqual(cd.resolve_games([]), {})
 
 
+class RecapImagesTest(unittest.TestCase):
+    PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
+
+    def test_urls_cover_people_servers_and_custom_emoji(self):
+        cp = {"data": {"2026": {
+            "people": [{"id": "u1"}, {"id": "u2"}],
+            "top_servers": [{"gid": "g1"}, {"gid": "g2"}],
+            "emoji": [["😂", 9], ["<:pepe:11>", 5], ["<a:dance:12>", 2]]}}}
+        people = {"u1": {"avatar": "https://cdn.discordapp.com/avatars/u1/x.png"}, "u2": {"avatar": ""}}
+        icons = {"g1": "https://cdn.discordapp.com/icons/g1/y.png", "g2": "data:image/png;base64,AA"}
+        want = cd.recap_image_urls(cp, people, icons, home_emoji=[["<:pepe:11>", 3], ["<:cat:13>", 1]])
+        self.assertEqual(list(want["avatar"]), ["u1"])
+        self.assertEqual(list(want["server"]), ["g1"])           # data URIs are already inline
+        self.assertEqual(want["emoji"]["11"], "https://cdn.discordapp.com/emojis/11.png?size=96")
+        self.assertTrue(want["emoji"]["12"].startswith("https://cdn.discordapp.com/emojis/12.gif"))
+        self.assertIn("13", want["emoji"])
+
+    def test_inline_keeps_images_only(self):
+        def fetch(url):
+            if "bad" in url:
+                raise OSError("404")
+            if "html" in url:
+                return b"<html>nope</html>"
+            if "big" in url:
+                return self.PNG + b"0" * 400_000
+            return self.PNG
+        got = cd.inline_images(["https://a/ok.png", "https://a/bad.png", "https://a/html",
+                                "https://a/big.png", "http://insecure/x.png"], fetch=fetch)
+        self.assertEqual(list(got), ["https://a/ok.png"])
+        self.assertTrue(got["https://a/ok.png"].startswith("data:image/png;base64,"))
+
+
 class MaskIpTest(unittest.TestCase):
     def test_ipv4_and_ipv6(self):
         self.assertEqual(g.mask_ip("85.73.12.34"), "85.73.x.x")

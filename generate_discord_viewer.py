@@ -1038,6 +1038,7 @@ def generate_html(user, servers_idx, channels, all_msgs, stats, activity, avatar
         "ON_THIS_DAY":     extra.get("on_this_day", {}),
         "MILESTONES":      extra.get("milestones", []),
         "PEOPLE":          extra.get("people", {}),
+        "EMOJI_IMG":       extra.get("emoji_img", {}),
         "GEN_TZ":          extra.get("gen_tz", ""),
         "GAMES":           extra.get("games", []),
         "SESSIONS":        extra.get("sessions", []),
@@ -2272,6 +2273,7 @@ const HEATMAP         = {jd(JS["HEATMAP"])};
 const ON_THIS_DAY     = {jd(JS["ON_THIS_DAY"])};
 const MILESTONES      = {jd(JS["MILESTONES"])};
 const PEOPLE          = {jd(JS["PEOPLE"])};
+const EMOJI_IMG       = {jd(JS["EMOJI_IMG"])};
 const GEN_TZ          = {jd(JS["GEN_TZ"])};
 const GAMES           = {jd(JS["GAMES"])};
 const SESSIONS        = {jd(JS["SESSIONS"])};
@@ -2526,7 +2528,7 @@ function buildEmojiRow() {{
     const label = ce ? ':' + ce[2] + ':' : em;
     d.title = `${{label}} — ${{cnt.toLocaleString(LANG==='el'?'el-GR':'en-GB')}} ${{LANG==='el'?'φορές':'times'}}`;
     const glyph = ce
-      ? `<img class="custom-emoji" style="width:28px;height:28px" src="https://cdn.discordapp.com/emojis/${{ce[3]}}.${{ce[1]?'gif':'webp'}}?size=64&quality=lossless" alt="${{esc(label)}}" loading="lazy" onerror="const s=document.createElement('span');s.className='emoji-alt';s.textContent=this.alt;this.replaceWith(s)">`
+      ? `<img class="custom-emoji" style="width:28px;height:28px" src="${{EMOJI_IMG[ce[3]] || `https://cdn.discordapp.com/emojis/${{ce[3]}}.${{ce[1]?'gif':'webp'}}?size=64&quality=lossless`}}" alt="${{esc(label)}}" loading="lazy" onerror="const s=document.createElement('span');s.className='emoji-alt';s.textContent=this.alt;this.replaceWith(s)">`
       : esc(em);
     d.innerHTML = `<div class="emoji-glyph">${{glyph}}</div><div class="emoji-cnt">${{fmt(cnt)}}</div>`;
     el.appendChild(d);
@@ -5556,13 +5558,31 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False):
         data_start=(stats["first_ts"] or "")[:10], data_end=data_end)
     print(f"  Checkpoint: {len(checkpoint['years'])} years "
           f"({', '.join(checkpoint['years'])}) | milestones: {len(milestones)}")
+    people = people_meta(raw_user, blocked)
+    emoji_img = {}
+    if not offline:
+        # The share cards are drawn on a canvas, which can only use inline images.
+        want = cd.recap_image_urls(checkpoint, people, server_icons, stats.get("emoji") or [])
+        urls = [u for kind in want.values() for u in kind.values()]
+        if urls:
+            print(f"  Images: inlining {len(urls)} avatars, server icons and emoji…")
+            got = cd.inline_images(urls)
+            for uid, u in want["avatar"].items():
+                if u in got:
+                    people[uid]["avatar"] = got[u]
+            for gid, u in want["server"].items():
+                if u in got:
+                    server_icons[gid] = got[u]
+            emoji_img = {eid: got[u] for eid, u in want["emoji"].items() if u in got}
+            print(f"  Images: {len(got)}/{len(urls)} inlined")
 
     extra = {
         "checkpoint":      checkpoint,
         "heatmap":         recap.heatmap(),
         "on_this_day":     recap.on_this_day(),
         "milestones":      milestones,
-        "people":          people_meta(raw_user, blocked),
+        "people":          people,
+        "emoji_img":       emoji_img,
         "gen_tz":          cd.tz_label(),
         "games":           games,
         "sessions":        sessions,
