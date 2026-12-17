@@ -48,6 +48,22 @@
 }
 .cp-banner-cta kbd { font: 500 10.5px var(--mono); padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, .25); }
 
+/* this year so far: progress through the year, then four figures */
+.cp-sofar { margin-top: 10px; padding: 16px 18px 4px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--bg3); }
+.cp-sofar-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.cp-sofar-h .t { font: italic 600 22px/1.1 var(--serif); }
+.cp-sofar-h .d { font: 400 12px var(--mono); color: var(--muted); }
+.cp-sofar-bar { position: relative; height: 8px; margin: 14px 0 26px; border-radius: 4px; background: var(--line); }
+.cp-sofar-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent-ink); transform-origin: left;
+  animation: dv-grow .9s var(--ease) both; --sx: 0; animation-delay: .35s; }
+.cp-sofar-bar b { position: absolute; top: -5px; width: 3px; height: 18px; margin-left: -1.5px; border-radius: 2px; background: var(--text); }
+.cp-sofar-bar span { position: absolute; top: 14px; font: 400 10px var(--mono); color: var(--muted); }
+.cp-sofar-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-top: 1px solid var(--line); }
+.cp-sofar-figs .stat-card { padding-right: 12px; }
+.cp-sofar-figs em { display: block; margin-top: 3px; font: 600 11.5px var(--mono); font-style: normal; }
+.cp-sofar-figs em.up { color: var(--green); }
+.cp-sofar-figs em.down { color: var(--red); }
+
 /* ── Home sections ─────────────────────────────────────────────────── */
 .cp-sec-title { flex-wrap: wrap; }
 .cp-sec-title::after { order: 1; }

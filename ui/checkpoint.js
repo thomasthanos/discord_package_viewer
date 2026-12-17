@@ -96,6 +96,8 @@
       first_dm: 'πρώτο DM', per_month: 'Ανά μήνα · {y}', srv_detail: 'Λεπτομέρειες server',
       open_top_ch: 'Άνοιγμα #{c}', voice_h: 'ώρες voice', top_channels_day: 'Πού έγραψες εκείνη τη μέρα',
       ch_missing: 'Το κανάλι δεν βρέθηκε', msg_missing: 'Το μήνυμα δεν βρέθηκε', clear_filter: 'Καθαρισμός φίλτρου',
+      sofar_t: 'Το {y} μέχρι τώρα', sofar_until: 'Το {y} μέχρι {d}', sofar_day: 'μέρα {d} από {t}',
+      sofar_vs: '{p} από πέρσι τέτοια εποχή', sofar_streak: 'τρέχον σερί', sofar_pace: 'εκτίμηση για όλη τη χρονιά',
       banner_title: 'Το Checkpoint σου είναι έτοιμο',
       banner_sub: 'Sidekick, Squad, ώρες σε voice, emoji και πολλά ακόμα', banner_cta: 'Άνοιγμα',
       hm_title: '📅 Δραστηριότητα ανά μέρα', hm_less: 'Λιγότερα', hm_more: 'Περισσότερα',
@@ -180,6 +182,8 @@
       first_dm: 'first DM', per_month: 'Per month · {y}', srv_detail: 'Server details',
       open_top_ch: 'Open #{c}', voice_h: 'voice hours', top_channels_day: 'Where you wrote that day',
       ch_missing: 'Channel not found', msg_missing: 'Message not found', clear_filter: 'Clear filter',
+      sofar_t: '{y} so far', sofar_until: '{y} until {d}', sofar_day: 'day {d} of {t}',
+      sofar_vs: '{p} vs this time last year', sofar_streak: 'current streak', sofar_pace: 'on pace for the year',
       banner_title: 'Your Checkpoint is ready',
       banner_sub: 'Sidekick, Squad, hours in voice, emoji and more', banner_cta: 'Open',
       hm_title: '📅 Activity calendar', hm_less: 'Less', hm_more: 'More',
@@ -1830,7 +1834,7 @@
     ic.addEventListener('click', () => open());
     ic.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
   }
-  function renderBanner() {
+  function renderBanner(animate) {
     // After the totals and the emoji strip: the masthead stays the first thing on Home.
     const anchor = $('#stats-row2-el') || $('#stats-row-el') || $('#home .hero');
     if (!anchor) return;
@@ -1843,7 +1847,40 @@
       `<div class="cp-banner-year">${E(defaultYear())}</div>` +
       `<div class="cp-banner-title">${t('banner_title')}</div>` +
       `<div class="cp-banner-sub">${t('banner_sub')}</div>` +
-      `<div class="cp-banner-cta">${t('banner_cta')} <kbd>C</kbd></div></div>`;
+      `<div class="cp-banner-cta">${t('banner_cta')} <kbd>C</kbd></div></div>` + soFarHtml();
+    if (animate !== false && window.UIX && UIX.countUp) UIX.countUp(sec, 300);
+    else if (animate !== false) setTimeout(() => { if (window.UIX && UIX.countUp) UIX.countUp(sec, 0); }, 0);
+  }
+  // "This year so far": the current year up to today (or up to the export, if
+  // the package is older), against the same date last year.
+  function soFarHtml() {
+    const now = new Date(), Y = String(now.getFullYear()), d = DATA.data[Y];
+    if (!d || !d.msgs) return '';
+    const todayK = keyOf(now), end = d.range && d.range[1] ? String(d.range[1]).slice(0, 10) : todayK;
+    const ref = end < todayK ? end : todayK, live = ref === todayK;
+    const sumTo = (y, md) => Object.keys(HM).reduce((acc, k) => {
+      if (k.slice(0, 4) === y && k.slice(5) <= md) { acc.n += HM[k][0]; if (HM[k][0] > 0) acc.days++; }
+      return acc;
+    }, { n: 0, days: 0 });
+    const cur = sumTo(Y, ref.slice(5)), last = sumTo(String(Number(Y) - 1), ref.slice(5));
+    const delta = last.n >= 30 ? Math.round(((cur.n - last.n) / last.n) * 100) : null;
+    let streak = 0;
+    for (let x = dayDate(ref); ; x.setDate(x.getDate() - 1)) {   // today may still be empty
+      const n = (HM[keyOf(x)] || [0])[0];
+      if (n > 0) streak++; else if (streak || keyOf(x) !== ref) break;
+    }
+    const dayNo = Math.round((dayDate(ref) - new Date(Number(Y), 0, 1)) / 864e5) + 1, total = yearDays(Y).length;
+    const pace = Math.round((cur.n / dayNo) * total), pct = (dayNo / total) * 100;
+    const fig = (n, lbl, extra) => `<div class="stat-card"><div class="stat-card-body"><div class="stat-card-num" data-count="${n}">${nf(n)}</div>` +
+      `<div class="stat-card-lbl">${lbl}${extra || ''}</div></div></div>`;
+    const months = MON().map((m, i) => `<span style="left:${((new Date(Number(Y), i, 1) - new Date(Number(Y), 0, 1)) / 864e5 / total * 100).toFixed(2)}%">${E(Array.from(m)[0])}</span>`).join('');
+    return `<div class="cp-sofar"><div class="cp-sofar-h"><span class="t">${live ? t('sofar_t', { y: Y }) : t('sofar_until', { y: Y, d: fmtShort(ref) })}</span>` +
+      `<span class="d">${t('sofar_day', { d: nf(dayNo), t: nf(total) })}</span></div>` +
+      `<div class="cp-sofar-bar" role="img" aria-label="${E(Math.round(pct))}%"><i style="width:${pct.toFixed(2)}%"></i><b style="left:${pct.toFixed(2)}%"></b>${months}</div>` +
+      `<div class="cp-sofar-figs">` +
+      fig(cur.n, t('messages'), delta !== null ? ` <em class="${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '▲' : '▼'} ${t('sofar_vs', { p: Math.abs(delta) + '%' })}</em>` : '') +
+      fig(cur.days, t('active_days')) + fig(streak, t('sofar_streak')) + (live && dayNo < total ? fig(pace, t('sofar_pace')) : '') +
+      `</div></div>`;
   }
   const HMS = { year: null };
   function hmYears() { return Array.from(new Set(Object.keys(HM).map(d => d.slice(0, 4)))).sort(); }
@@ -1952,7 +1989,7 @@
   }
   function renderHome(animate) {
     $$('[data-cp-t]').forEach(el => { el.textContent = tx(el.dataset.cpT); });
-    if (YEARS.length) renderBanner();
+    if (YEARS.length) renderBanner(animate);
     renderHeatmap(animate);
     renderOTD(); renderMilestones(); renderGames(); renderDevices(); renderPoker();
     const rc = $('#rail-cp'); if (rc) rc.dataset.tip = 'Checkpoint';
