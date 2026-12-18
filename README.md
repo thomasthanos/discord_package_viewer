@@ -152,7 +152,7 @@ Keep the `ui/` and `vendor/` folders next to the script — they hold the Checkp
 
 ## <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/icon-chat.svg?v=231" width="24" align="middle"> Expected ZIP structure
 
-The tool expects the standard English Discord data package structure:
+The viewer recognizes localized section folders by their layout and common folder names. The ZIP can contain a wrapper folder. The JSON files inside each section follow the standard Discord export layout shown below:
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/thomasthanos/discord_package_viewer/assets/.github/assets/tree.svg?v=324" width="100%" alt="Expected ZIP Structure">

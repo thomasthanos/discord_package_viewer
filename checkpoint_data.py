@@ -11,6 +11,8 @@ import time
 from bisect import bisect_left
 from datetime import datetime, timedelta, timezone
 
+from discord_package import section_path
+
 # ─── TIME ──────────────────────────────────────────────────────────────
 
 _TS_RE = re.compile(
@@ -260,7 +262,7 @@ def _first_ms(d, ms_keys, sec_keys):
 
 def _activity_files(pkg_path):
     for name in ("Activity", "activity"):
-        root = pkg_path / name
+        root = section_path(pkg_path, name)
         if root.is_dir():
             for fp in sorted(root.rglob("*.json")):
                 rel = fp.relative_to(root).parts

@@ -16,6 +16,7 @@ from collections import defaultdict, Counter
 
 import checkpoint_data as cd
 import checkpoint_ui as cpui
+from discord_package import open_package, section_path
 
 log = logging.getLogger("discord_viewer")
 
@@ -45,7 +46,7 @@ try:
 except Exception:
     pass
 
-__version__ = "4.0.3"
+__version__ = "4.0.4"
 
 PACKAGE_PATH = None   # Set dynamically by CLI arg or GUI selection
 OUTPUT_FILE  = None   # Derived: package_parent / "discord_viewer.html"
@@ -117,7 +118,7 @@ def name_to_color(name):
 
 # ─── LOAD DATA ────────────────────────────────────────────
 def load_user():
-    p = PACKAGE_PATH / "Account" / "user.json"
+    p = section_path(PACKAGE_PATH, "Account") / "user.json"
     with open(p, encoding="utf-8") as f:
         d = json.load(f)
     # Decode account creation date from Discord snowflake ID
@@ -215,7 +216,7 @@ def load_user():
     }
 
 def load_servers():
-    p = PACKAGE_PATH / "Servers" / "index.json"
+    p = section_path(PACKAGE_PATH, "Servers") / "index.json"
     if not p.exists(): return {}
     with open(p, encoding="utf-8") as f:
         return json.load(f)
@@ -318,7 +319,7 @@ def load_sessions(user_data):
 
 def load_quests(pkg_path):
     """Load quest completion data"""
-    p = pkg_path / "Ads" / "quests_user_status.json"
+    p = section_path(pkg_path, "Ads") / "quests_user_status.json"
     if not p.exists(): return []
     with open(p, encoding="utf-8") as f:
         data = json.load(f)
@@ -336,7 +337,7 @@ def load_quests(pkg_path):
 
 def load_poker(pkg_path):
     """Load poker stats"""
-    act_dir = pkg_path / "Activities"
+    act_dir = section_path(pkg_path, "Activities")
     data = None
     if act_dir.exists():
         for sub in sorted(act_dir.iterdir()):
@@ -367,7 +368,7 @@ def load_poker(pkg_path):
 
 def load_nitro_history(pkg_path):
     """Load Nitro subscription history from entitlements"""
-    p = pkg_path / "Account" / "user_data_exports" / "discord_billing" / "entitlements.json"
+    p = section_path(pkg_path, "Account") / "user_data_exports" / "discord_billing" / "entitlements.json"
     if not p.exists(): return []
     with open(p, encoding="utf-8") as f:
         data = json.load(f)
@@ -419,7 +420,7 @@ def load_nitro_history(pkg_path):
 
 def load_payments_summary(pkg_path):
     """Load payment history"""
-    p = pkg_path / "Account" / "user_data_exports" / "discord_billing" / "payments.json"
+    p = section_path(pkg_path, "Account") / "user_data_exports" / "discord_billing" / "payments.json"
     if not p.exists(): return {"total_real": 0, "total_orbs": 0, "items": []}
     with open(p, encoding="utf-8") as f:
         data = json.load(f)
@@ -581,7 +582,7 @@ def describe_channel(ch_label, meta, user_map=None, self_id=""):
 
 
 def load_messages(channel_index, *, localize=None, user_map=None, self_id="", recap=None):
-    msgs_dir = PACKAGE_PATH / "Messages"
+    msgs_dir = section_path(PACKAGE_PATH, "Messages")
     localize = localize or cd.Localizer()
     channels, all_msgs, total = [], {}, 0
     dirs = sorted([d for d in msgs_dir.iterdir() if d.is_dir()])
@@ -5164,7 +5165,7 @@ def load_server_icons(pkg_path, servers_idx, raw_user=None):
             ("png",  "image/png"),
             ("webp", "image/webp"),
         ]:
-            p = pkg_path / "Servers" / str(guild_id) / f"icon.{ext}"
+            p = section_path(pkg_path, "Servers") / str(guild_id) / f"icon.{ext}"
             try:
                 if p.exists():
                     b64 = base64.b64encode(p.read_bytes()).decode()
@@ -5193,7 +5194,7 @@ def load_server_channels(pkg_path, servers_idx):
     """Load channels.json for each server."""
     result = {}
     for guild_id in servers_idx:
-        p = pkg_path / "Servers" / str(guild_id) / "channels.json"
+        p = section_path(pkg_path, "Servers") / str(guild_id) / "channels.json"
         try:
             if p.exists():
                 with open(p, encoding="utf-8") as f:
@@ -5207,7 +5208,7 @@ def load_server_webhooks(pkg_path, servers_idx):
     """Load webhooks.json for each server (skip empty arrays)."""
     result = {}
     for guild_id in servers_idx:
-        p = pkg_path / "Servers" / str(guild_id) / "webhooks.json"
+        p = section_path(pkg_path, "Servers") / str(guild_id) / "webhooks.json"
         try:
             if p.exists():
                 with open(p, encoding="utf-8") as f:
@@ -5221,7 +5222,7 @@ def load_server_webhooks(pkg_path, servers_idx):
 
 def load_harvest_history(pkg_path):
     """Load data subject access request history, newest first."""
-    p = (pkg_path / "Account" / "user_data_exports"
+    p = (section_path(pkg_path, "Account") / "user_data_exports"
          / "discord_harvests" / "data_subject_access_requests.json")
     try:
         if p.exists():
@@ -5237,7 +5238,7 @@ def load_harvest_history(pkg_path):
 
 def load_ad_traits(pkg_path):
     """Load ad targeting traits from Ads/traits.json."""
-    p = pkg_path / "Ads" / "traits.json"
+    p = section_path(pkg_path, "Ads") / "traits.json"
     try:
         if p.exists():
             with open(p, encoding="utf-8") as f:
@@ -5249,7 +5250,7 @@ def load_ad_traits(pkg_path):
 
 def load_support_tickets(pkg_path):
     """Load support tickets dict."""
-    p = pkg_path / "Support_Tickets" / "tickets.json"
+    p = section_path(pkg_path, "Support_Tickets") / "tickets.json"
     try:
         if p.exists():
             with open(p, encoding="utf-8") as f:
@@ -5262,7 +5263,7 @@ def load_support_tickets(pkg_path):
 def load_dev_apps(pkg_path):
     """Load developer apps from Account/applications/*/application.json."""
     apps = []
-    apps_dir = pkg_path / "Account" / "applications"
+    apps_dir = section_path(pkg_path, "Account") / "applications"
     if not apps_dir.exists():
         return apps
     for app_dir in apps_dir.iterdir():
@@ -5347,9 +5348,6 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False, pro
 
     offline=True skips every network lookup (Tenor thumbnails, game names).
     """
-    global PACKAGE_PATH, OUTPUT_FILE
-    import zipfile as _zf
-
     def report(stage, detail, fraction=None):
         if progress is not None:
             progress(stage, detail, fraction)
@@ -5357,49 +5355,22 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False, pro
     input_path = Path(package_path_str)
     if not input_path.exists():
         raise FileNotFoundError(f"Not found: {input_path}")
+    output = Path(output_path_str) if output_path_str else input_path.parent / "discord_viewer.html"
+    if input_path.is_file() and output.resolve() == input_path.resolve():
+        raise ValueError("Save the viewer to a separate HTML file.")
 
-    # ── ZIP handling: extract automatically ──
-    if input_path.suffix.lower() == ".zip":
-        report("archive", "Opening the ZIP")
-        if not _zf.is_zipfile(input_path):
-            raise ValueError(f"Not a valid ZIP file: {input_path.name}")
-        extract_dir = input_path.with_suffix("")          # package.zip → package/
-        with _zf.ZipFile(input_path, "r") as zf:
-            members = zf.namelist()
-            total = len(members)
-            step = max(1, total // 20)   # ~5% increments
-            print(f"Extracting {input_path.name} ({total:,} files) …")
-            for i, member in enumerate(members, 1):
-                zf.extract(member, extract_dir)
-                if i % step == 0 or i == total:
-                    pct = i * 100 // total
-                    print(f"  {i:,}/{total:,} files ({pct}%)")
-                    report("archive", f"Extracted {i:,} of {total:,} files", i / total)
-        print(f"Extraction complete → {extract_dir.name}/")
-        # Some ZIPs have a single top-level folder; detect and unwrap
-        if not (extract_dir / "Account" / "user.json").exists():
-            subs = [d for d in extract_dir.iterdir() if d.is_dir()]
-            if len(subs) == 1 and (subs[0] / "Account" / "user.json").exists():
-                extract_dir = subs[0]
-        PACKAGE_PATH = extract_dir
-        _default_out = input_path.parent / "discord_viewer.html"
-    else:
-        PACKAGE_PATH = input_path
-        _default_out = PACKAGE_PATH.parent / "discord_viewer.html"
+    with open_package(input_path, report) as package:
+        _generate_package(package, output, offline, report)
 
-    OUTPUT_FILE = Path(output_path_str) if output_path_str else _default_out
 
-    # ── Validate ──
-    report("messages", "Checking the package")
-    if not (PACKAGE_PATH / "Account" / "user.json").exists():
-        raise FileNotFoundError("Not a valid Discord data package: missing Account/user.json")
-    if not (PACKAGE_PATH / "Messages" / "index.json").exists():
-        raise FileNotFoundError("Not a valid Discord data package: missing Messages/index.json")
-
+def _generate_package(package, output, offline, report):
+    global PACKAGE_PATH, OUTPUT_FILE
+    PACKAGE_PATH, OUTPUT_FILE = package, output
+    report("messages", "Reading the account")
     print(f"Discord Archive Viewer v{__version__}"); print("="*50)
 
     # Load raw user.json for functions that need the full data
-    with open(PACKAGE_PATH / "Account" / "user.json", encoding="utf-8") as f:
+    with open(section_path(PACKAGE_PATH, "Account") / "user.json", encoding="utf-8") as f:
         raw_user = json.load(f)
 
     user = load_user()
@@ -5422,7 +5393,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False, pro
         print(f"  Activity summary: folders {', '.join(act['folders']) or '-'} | "
               f"{act['voice_sessions']:,} voice sessions{span} "
               f"({vh:,.1f} h) | {act['duplicates']:,} duplicates removed")
-    with open(PACKAGE_PATH / "Messages" / "index.json", encoding="utf-8") as f:
+    with open(section_path(PACKAGE_PATH, "Messages") / "index.json", encoding="utf-8") as f:
         idx = json.load(f)
     recap = cd.RecapAccumulator()
     report("messages", "Reading messages and channels")
@@ -5433,7 +5404,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False, pro
     av = None
     av_static = None  # non-animated version for msg-av
 
-    gif_path = PACKAGE_PATH / "Account" / "avatar.gif"
+    gif_path = section_path(PACKAGE_PATH, "Account") / "avatar.gif"
     if gif_path.exists():
         try:
             av = b64_file(gif_path)
@@ -5463,7 +5434,7 @@ def run_generation(package_path_str, output_path_str=None, *, offline=False, pro
             print(f"Avatar: failed to read gif ({e})")
     else:
         for _ext in ("png", "webp", "jpg", "jpeg"):
-            data = b64_file(PACKAGE_PATH / "Account" / f"avatar.{_ext}")
+            data = b64_file(section_path(PACKAGE_PATH, "Account") / f"avatar.{_ext}")
             if data:
                 av = data
                 av_static = data

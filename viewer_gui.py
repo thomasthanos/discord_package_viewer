@@ -1,7 +1,6 @@
 """Windows launcher for the standalone Discord Archive Viewer."""
 
 import io
-import json
 import logging
 import os
 import sys
@@ -13,6 +12,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from tkinter import filedialog, messagebox
+
+from discord_package import inspect_zip
 
 
 BACKGROUND = "#131416"
@@ -141,7 +142,7 @@ class DiscordViewerGUI:
         self.archive_value = self.archive_name.cget("textvariable")
         self.archive_name.configure(state="readonly")
         self.archive_name.grid(row=1, column=0, sticky="ew", padx=(15, 8))
-        self.archive_hint = self.label(archive, "Request the package with Discord set to English.", size=12, color=MUTED)
+        self.archive_hint = self.label(archive, "Choose the original ZIP downloaded from Discord.", size=12, color=MUTED)
         self.archive_hint.grid(row=2, column=0, sticky="ew", padx=(17, 8), pady=(0, 14))
         self.browse_btn = self.button(archive, "Choose ZIP…", self.browse_zip, primary=True)
         self.browse_btn.grid(row=0, column=1, rowspan=3, padx=(8, 16))
@@ -209,22 +210,8 @@ class DiscordViewerGUI:
             if path.suffix.lower() != ".zip":
                 raise ValueError("Choose the ZIP downloaded from Discord.")
             size = path.stat().st_size
-            with zipfile.ZipFile(path) as archive:
-                names = set(archive.namelist())
-                prefix = ""
-                if "Account/user.json" not in names:
-                    folders = {name.split("/", 1)[0] for name in names if "/" in name}
-                    if len(folders) == 1:
-                        prefix = folders.pop() + "/"
-                account = prefix + "Account/user.json"
-                if account not in names or prefix + "Messages/index.json" not in names:
-                    raise ValueError(
-                        "This ZIP needs an Account and a Messages folder. Include Messages when requesting "
-                        "your data and set Discord’s language to English if the folder names are translated."
-                    )
-                with archive.open(account) as stream:
-                    user = json.load(stream)
-                name = str(user.get("global_name") or user.get("username") or "")
+            user = inspect_zip(path)
+            name = str(user.get("global_name") or user.get("username") or "")
         except (OSError, ValueError, zipfile.BadZipFile, AttributeError, RuntimeError) as error:
             messagebox.showerror("Couldn’t open the package", str(error), parent=self.root)
             return
